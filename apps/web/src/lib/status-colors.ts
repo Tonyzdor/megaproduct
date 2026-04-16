@@ -1,51 +1,47 @@
-import type { RequirementStatus } from '@megaproduct/shared';
-import { REQUIREMENT_STATUSES } from '@megaproduct/shared';
+import {
+  STATUS_CONFIG,
+  PRIORITY_CONFIG,
+  type RequirementStatus,
+  REQUIREMENT_STATUSES,
+} from '@megaproduct/shared';
 
-export { REQUIREMENT_STATUSES };
+export { STATUS_CONFIG, PRIORITY_CONFIG, REQUIREMENT_STATUSES };
 export type { RequirementStatus };
 
-export const STATUS_LABELS: Record<RequirementStatus, string> = {
-  draft: 'Draft',
-  active: 'Active',
-  in_progress: 'In Progress',
-  review: 'In Review',
-  accepted: 'Accepted',
-  rejected: 'Rejected',
-  archived: 'Archived',
-};
-
-// Hex colors consumed as strings by Cytoscape (GraphView) and inline styles
-// in RequirementDetail / RequirementList. Kept as Record<RequirementStatus, string>
-// rather than the {bg,text,border} Tailwind-class shape so GraphView continues
-// to pass a single color to Cytoscape's data.color without a parallel map.
-export const STATUS_COLORS: Record<RequirementStatus, string> = {
-  draft: '#64748B',
-  active: '#A78BFA',
-  in_progress: '#F59E0B',
-  review: '#818CF8',
-  accepted: '#4ADE80',
-  rejected: '#F87171',
-  archived: '#475569',
-};
+// --- Canonical accessors (prefer these) ---
 
 export function getStatusStyle(status: string): string {
-  return STATUS_COLORS[status as RequirementStatus] ?? STATUS_COLORS.draft;
+  const meta = STATUS_CONFIG[status as RequirementStatus];
+  if (!meta) {
+    console.warn(`[status-colors] Unknown status: ${status}. Falling back to slate.`);
+    return STATUS_CONFIG.draft.hex;
+  }
+  return meta.hex;
 }
 
 export function getStatusLabel(status: string): string {
-  return STATUS_LABELS[status as RequirementStatus] ?? status;
+  return STATUS_CONFIG[status as RequirementStatus]?.label ?? status;
 }
 
-export const PRIORITY_COLORS: Record<string, string> = {
-  must: '#F87171',
-  should: '#F59E0B',
-  could: '#4ADE80',
-  wont: '#64748B',
-};
+export function getStatusBgClass(status: string): string {
+  return STATUS_CONFIG[status as RequirementStatus]?.bg ?? 'bg-slate-500';
+}
 
-export const PRIORITY_LABELS: Record<string, string> = {
-  must: 'Must',
-  should: 'Should',
-  could: 'Could',
-  wont: "Won't",
-};
+// --- Legacy back-compat exports (derived from STATUS_CONFIG / PRIORITY_CONFIG) ---
+// These exist so Task 10 (RequirementDetail split) can migrate incrementally.
+
+export const STATUS_LABELS: Record<RequirementStatus, string> = Object.fromEntries(
+  Object.entries(STATUS_CONFIG).map(([k, v]) => [k, v.label]),
+) as Record<RequirementStatus, string>;
+
+export const STATUS_COLORS: Record<RequirementStatus, string> = Object.fromEntries(
+  Object.entries(STATUS_CONFIG).map(([k, v]) => [k, v.hex]),
+) as Record<RequirementStatus, string>;
+
+export const PRIORITY_COLORS: Record<string, string> = Object.fromEntries(
+  Object.entries(PRIORITY_CONFIG).map(([k, v]) => [k, v.hex]),
+);
+
+export const PRIORITY_LABELS: Record<string, string> = Object.fromEntries(
+  Object.entries(PRIORITY_CONFIG).map(([k, v]) => [k, v.label]),
+);

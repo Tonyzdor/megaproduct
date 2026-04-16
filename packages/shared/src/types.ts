@@ -1,6 +1,7 @@
 export type { RequirementStatus } from './status.js';
 export * from './status.js';
 export * from './errors.js';
+export * from './status-config.js';
 
 export * from './requirement-type.js';
 import type { RequirementType } from './requirement-type.js';

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { STATUS_CONFIG, PRIORITY_CONFIG } from '@megaproduct/shared';
 
 // --- Types ---
 
@@ -32,25 +33,6 @@ interface SharedProjectData {
   requirements: Requirement[];
   edges: Edge[];
 }
-
-// --- Status config ---
-
-const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
-  draft: { label: 'Draft', color: 'bg-slate-500' },
-  active: { label: 'Active', color: 'bg-violet-400' },
-  in_progress: { label: 'In Progress', color: 'bg-amber-500' },
-  review: { label: 'In Review', color: 'bg-indigo-400' },
-  accepted: { label: 'Accepted', color: 'bg-green-500' },
-  rejected: { label: 'Rejected', color: 'bg-red-400' },
-  archived: { label: 'Archived', color: 'bg-slate-600' },
-};
-
-const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
-  must: { label: 'Must', color: 'text-red-400' },
-  should: { label: 'Should', color: 'text-amber-400' },
-  could: { label: 'Could', color: 'text-blue-400' },
-  wont: { label: "Won't", color: 'text-slate-500' },
-};
 
 // --- Component ---
 
@@ -146,23 +128,32 @@ export function SharedProject() {
   }
 
   function ReqRow({ req }: { req: Requirement }) {
-    const status = STATUS_CONFIG[req.status] ?? { label: req.status, color: 'bg-slate-500' };
-    const priority = PRIORITY_CONFIG[req.priority] ?? { label: req.priority, color: 'text-slate-400' };
+    const status = STATUS_CONFIG[req.status as keyof typeof STATUS_CONFIG] ?? {
+      label: req.status,
+      bg: 'bg-slate-500',
+      text: 'text-white',
+      hex: '#64748B',
+    };
+    const priority = PRIORITY_CONFIG[req.priority as keyof typeof PRIORITY_CONFIG] ?? {
+      label: req.priority,
+      text: 'text-slate-400',
+      hex: '#64748B',
+    };
     const linkCount = edgeCountMap.get(req.id) ?? 0;
 
     return (
       <div className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3">
         {/* Status dot */}
-        <span className={`h-2 w-2 shrink-0 rounded-full ${status.color}`} />
+        <span className={`h-2 w-2 shrink-0 rounded-full ${status.bg}`} />
 
         {/* Title */}
         <span className="flex-1 text-sm text-slate-200">{req.title}</span>
 
         {/* Priority */}
-        <span className={`text-xs font-medium ${priority.color}`}>{priority.label}</span>
+        <span className={`text-xs font-medium ${priority.text}`}>{priority.label}</span>
 
         {/* Status badge */}
-        <span className={`rounded px-2 py-0.5 text-xs font-medium text-white ${status.color}`}>
+        <span className={`rounded px-2 py-0.5 text-xs font-medium text-white ${status.bg}`}>
           {status.label}
         </span>
 
