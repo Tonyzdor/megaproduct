@@ -76,7 +76,7 @@ export async function seedDogfoodProject(
         priority: data.priority ?? 'should',
         milestoneId: data.milestoneId,
         tags: data.tags ?? [],
-        lockedAt: data.status === 'accepted' && data.milestoneId === v0.id ? new Date() : null,
+        lockedAt: null,
       },
     });
     reqs[key] = r.id;
@@ -227,6 +227,7 @@ export async function seedTodoProject(
   prisma: PrismaClient,
   ownerId: string,
 ): Promise<{ projectId: string }> {
+  // Shallow demo — no RequirementVersion rows. Versioning exercised only by dogfood fixtures.
   const project = await prisma.project.create({
     data: {
       ownerId,
@@ -271,6 +272,7 @@ export async function seedEcommerceProject(
   prisma: PrismaClient,
   ownerId: string,
 ): Promise<{ projectId: string }> {
+  // Shallow demo — no RequirementVersion rows. Versioning exercised only by dogfood fixtures.
   const project = await prisma.project.create({
     data: {
       ownerId,
