@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: megaproduct
+          POSTGRES_PASSWORD: megaproduct
+          POSTGRES_DB: megaproduct
+        options: >-
+          --health-cmd "pg_isready -U megaproduct"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install
+      - run: pnpm --filter api run db:push
+        env:
+          DATABASE_URL: postgresql://megaproduct:megaproduct@localhost:5432/megaproduct
+      - run: pnpm test
+        env:
+          DATABASE_URL: postgresql://megaproduct:megaproduct@localhost:5432/megaproduct
+          GITHUB_CLIENT_ID: test
+          GITHUB_CLIENT_SECRET: test
+          JWT_SECRET: test-secret-at-least-32-characters-long
+          API_PORT: 3001
+          WEB_URL: http://localhost:5173
+          API_URL: http://localhost:3001
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install
+      - run: pnpm lint
