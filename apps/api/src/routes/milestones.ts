@@ -24,7 +24,9 @@ const READY_FOR_LOCK = [
 
 // Postgres Serializable isolation can throw 40001 (Prisma P2034) under contention.
 // Prisma does not auto-retry, so wrap Serializable txns with a small retry loop.
-const MAX_SERIALIZABLE_ATTEMPTS = 3;
+// Budget sized to tolerate cross-route contention with writeRequirementVersion, which
+// also runs Serializable over the same RequirementVersion table.
+const MAX_SERIALIZABLE_ATTEMPTS = 8;
 
 async function runSerializable<T>(
   prisma: FastifyInstance['prisma'],

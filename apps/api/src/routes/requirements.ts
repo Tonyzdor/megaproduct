@@ -17,6 +17,7 @@ import {
 } from '../lib/requirement.js';
 import { respondWithLockError } from '../plugins/lock-guard.js';
 import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
+import { writeRequirementVersion } from '../lib/versions.js';
 import {
   parseParams,
   parseQuery,
@@ -112,32 +113,20 @@ export async function requirementRoutes(app: FastifyInstance) {
 
       const body = createRequirementBody.parse(req.body);
 
-      const requirement = await app.prisma.$transaction(async (tx) => {
-        const created = await tx.requirement.create({
-          data: {
-            projectId,
-            ownerId: req.userId!,
-            title: body.title,
-            description: body.description,
-            type: body.type,
-            priority: body.priority,
-            milestoneId: body.milestoneId,
-            tags: body.tags ?? [],
-          },
-        });
-
-        await tx.requirementVersion.create({
-          data: {
-            requirementId: created.id,
-            versionNumber: 1,
-            snapshot: JSON.parse(JSON.stringify(created)),
-            changedBy: 'user',
-            changedById: req.userId!,
-          },
-        });
-
-        return created;
+      const requirement = await app.prisma.requirement.create({
+        data: {
+          projectId,
+          ownerId: req.userId!,
+          title: body.title,
+          description: body.description,
+          type: body.type,
+          priority: body.priority,
+          milestoneId: body.milestoneId,
+          tags: body.tags ?? [],
+        },
       });
+
+      await writeRequirementVersion(app.prisma, requirement.id, req.userId!, null, requirement);
 
       return reply.status(201).send(requirement);
     },
@@ -234,20 +223,13 @@ export async function requirementRoutes(app: FastifyInstance) {
         data,
       });
 
-      // Create new version
-      const versionCount = await app.prisma.requirementVersion.count({
-        where: { requirementId: id },
-      });
-      await app.prisma.requirementVersion.create({
-        data: {
-          requirementId: id,
-          versionNumber: versionCount + 1,
-          snapshot: JSON.parse(JSON.stringify(updatedReq)),
-          changedBy: 'user',
-          changedById: req.userId,
-          changeReason,
-        },
-      });
+      await writeRequirementVersion(
+        app.prisma,
+        id,
+        req.userId!,
+        changeReason ?? null,
+        updatedReq,
+      );
 
       return updatedReq;
     },
@@ -301,28 +283,22 @@ export async function requirementRoutes(app: FastifyInstance) {
         throw new NotLockableStatusError(existing.status);
       }
 
-      const result = await app.prisma.$transaction(async (tx) => {
-        const newStatus = transitionOnLock(existing.status as RequirementStatus);
-        const updated = await tx.requirement.update({
-          where: { id },
-          data: { status: newStatus, lockedAt: new Date() },
-          include: { milestone: true },
-        });
-        const count = await tx.requirementVersion.count({ where: { requirementId: id } });
-        await tx.requirementVersion.create({
-          data: {
-            requirementId: id,
-            versionNumber: count + 1,
-            snapshot: JSON.parse(JSON.stringify(updated)),
-            changedBy: 'system',
-            changedById: req.userId!,
-            changeReason: 'auto: requirement locked individually',
-          },
-        });
-        return updated;
+      const newStatus = transitionOnLock(existing.status as RequirementStatus);
+      const updated = await app.prisma.requirement.update({
+        where: { id },
+        data: { status: newStatus, lockedAt: new Date() },
+        include: { milestone: true },
       });
+      await writeRequirementVersion(
+        app.prisma,
+        id,
+        req.userId!,
+        'auto: requirement locked individually',
+        updated,
+        'system',
+      );
 
-      return { ...result, isLocked: computeIsLocked(result) };
+      return { ...updated, isLocked: computeIsLocked(updated) };
     } catch (e) {
       if (respondWithLockError(reply, e)) return;
       throw e;
@@ -356,27 +332,21 @@ export async function requirementRoutes(app: FastifyInstance) {
       });
     }
 
-    const result = await app.prisma.$transaction(async (tx) => {
-      const newStatus = transitionOnUnlock(existing.status as RequirementStatus);
-      const updated = await tx.requirement.update({
-        where: { id },
-        data: { status: newStatus, lockedAt: null },
-        include: { milestone: true },
-      });
-      const count = await tx.requirementVersion.count({ where: { requirementId: id } });
-      await tx.requirementVersion.create({
-        data: {
-          requirementId: id,
-          versionNumber: count + 1,
-          snapshot: JSON.parse(JSON.stringify(updated)),
-          changedBy: 'system',
-          changedById: req.userId!,
-          changeReason: 'auto: requirement unlocked individually',
-        },
-      });
-      return updated;
+    const newStatus = transitionOnUnlock(existing.status as RequirementStatus);
+    const updated = await app.prisma.requirement.update({
+      where: { id },
+      data: { status: newStatus, lockedAt: null },
+      include: { milestone: true },
     });
+    await writeRequirementVersion(
+      app.prisma,
+      id,
+      req.userId!,
+      'auto: requirement unlocked individually',
+      updated,
+      'system',
+    );
 
-    return { ...result, isLocked: computeIsLocked(result) };
+    return { ...updated, isLocked: computeIsLocked(updated) };
   });
 }
