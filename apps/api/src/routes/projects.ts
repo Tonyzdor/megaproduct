@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
+import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
 
 const createProjectBody = z.object({
   name: z.string().min(1).max(255),
@@ -13,20 +14,6 @@ const updateProjectBody = z.object({
   description: z.string().max(2000).optional(),
   settings: z.record(z.unknown()).optional(),
 });
-
-async function getOwnedProject(
-  app: FastifyInstance,
-  projectId: string,
-  userId: string,
-) {
-  const project = await app.prisma.project.findUnique({
-    where: { id: projectId },
-  });
-
-  if (!project) return { project: null, error: 'not_found' as const };
-  if (project.ownerId !== userId) return { project: null, error: 'forbidden' as const };
-  return { project, error: null };
-}
 
 export async function projectRoutes(app: FastifyInstance) {
   app.addHook('preHandler', requireAuth);
@@ -73,10 +60,8 @@ export async function projectRoutes(app: FastifyInstance) {
   // PATCH /projects/:id — update project
   app.patch('/projects/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const { error } = await getOwnedProject(app, id, req.userId!);
-
-    if (error === 'not_found') return reply.status(404).send({ error: 'Project not found' });
-    if (error === 'forbidden') return reply.status(403).send({ error: 'Forbidden' });
+    const authz = await getOwnedProject(app, id, req.userId!);
+    if (authz.error) return respondWithAuthError(reply, authz.error);
 
     const body = updateProjectBody.parse(req.body);
     const updated = await app.prisma.project.update({
@@ -93,10 +78,8 @@ export async function projectRoutes(app: FastifyInstance) {
   // DELETE /projects/:id — delete project
   app.delete('/projects/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const { error } = await getOwnedProject(app, id, req.userId!);
-
-    if (error === 'not_found') return reply.status(404).send({ error: 'Project not found' });
-    if (error === 'forbidden') return reply.status(403).send({ error: 'Forbidden' });
+    const authz = await getOwnedProject(app, id, req.userId!);
+    if (authz.error) return respondWithAuthError(reply, authz.error);
 
     await app.prisma.project.delete({ where: { id } });
     return { ok: true };
