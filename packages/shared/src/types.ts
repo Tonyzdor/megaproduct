@@ -2,7 +2,8 @@ export type { RequirementStatus } from './status.js';
 export * from './status.js';
 export * from './errors.js';
 
-export type RequirementType = 'user_story' | 'functional' | 'acceptance_criterion' | 'constraint' | 'decision';
+export * from './requirement-type.js';
+import type { RequirementType } from './requirement-type.js';
 
 export type Priority = 'must' | 'should' | 'could' | 'wont';
 

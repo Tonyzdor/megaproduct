@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
 import {
   RequirementStatusSchema,
+  RequirementTypeSchema,
   canLockRequirement,
   transitionOnLock,
   transitionOnUnlock,
@@ -18,13 +19,6 @@ import { respondWithLockError } from '../plugins/lock-guard.js';
 
 // --- Zod schemas ---
 
-const requirementTypeEnum = z.enum([
-  'user_story',
-  'functional',
-  'non_functional',
-  'constraint',
-]);
-
 const statusEnum = RequirementStatusSchema;
 
 const priorityEnum = z.enum(['must', 'should', 'could', 'wont']);
@@ -32,7 +26,7 @@ const priorityEnum = z.enum(['must', 'should', 'could', 'wont']);
 const createRequirementBody = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(5000).optional(),
-  type: requirementTypeEnum.optional(),
+  type: RequirementTypeSchema.optional(),
   priority: priorityEnum.optional(),
   milestoneId: z.string().optional(),
   tags: z.array(z.string()).optional(),
@@ -41,7 +35,7 @@ const createRequirementBody = z.object({
 const updateRequirementBody = z.object({
   title: z.string().min(1).max(500).optional(),
   description: z.string().max(5000).optional(),
-  type: requirementTypeEnum.optional(),
+  type: RequirementTypeSchema.optional(),
   status: statusEnum.optional(),
   priority: priorityEnum.optional(),
   milestoneId: z.string().nullable().optional(),
