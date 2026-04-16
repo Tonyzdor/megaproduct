@@ -7,6 +7,7 @@ interface GraphNode {
   title: string;
   status: string;
   edgeCount: number;
+  isLocked?: boolean;
 }
 
 interface GraphEdge {
@@ -42,6 +43,7 @@ export function GraphView({ nodes, edges, selectedNodeId, onSelectNode }: GraphV
             id: n.id,
             label: n.title,
             status: n.status,
+            isLocked: n.isLocked === true,
             weight: Math.max(20, 16 + n.edgeCount * 6),
             color: getStatusStyle(n.status),
           },
@@ -157,18 +159,18 @@ export function GraphView({ nodes, edges, selectedNodeId, onSelectNode }: GraphV
           },
         },
         {
-          selector: 'node[status="blocked"]',
+          selector: 'node[status="review"]',
           style: {
-            'border-width': 3,
-            'border-color': '#FCA5A5',
+            'border-width': 2,
+            'border-color': '#818CF8',
+            'border-style': 'dashed',
           },
         },
         {
-          selector: 'node[status="proposed_by_ai"]',
+          selector: 'node[?isLocked]',
           style: {
-            'border-width': 2,
-            'border-color': '#A78BFA',
-            'border-style': 'dashed',
+            'border-width': 3,
+            'border-color': '#FCD34D',
           },
         },
       ],

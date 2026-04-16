@@ -48,6 +48,8 @@ interface Requirement {
   milestoneId: string | null;
   milestone: MilestoneRef | null;
   updatedAt: string;
+  isLocked?: boolean;
+  lockedAt?: string | null;
 }
 
 /* ---- Page component ---- */
@@ -114,6 +116,7 @@ export function ProjectDetail() {
       title: r.title,
       status: r.status,
       edgeCount: edgeCounts.get(r.id) ?? 0,
+      isLocked: r.isLocked,
     }));
 
     return { nodes: graphNodes, edges: rawEdges };

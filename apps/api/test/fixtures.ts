@@ -64,6 +64,7 @@ export async function seedDogfoodProject(
       priority?: string;
       milestoneId?: string;
       tags?: string[];
+      lockedAt?: Date | null;
     },
   ) => {
     const r = await prisma.requirement.create({
@@ -76,7 +77,7 @@ export async function seedDogfoodProject(
         priority: data.priority ?? 'should',
         milestoneId: data.milestoneId,
         tags: data.tags ?? [],
-        lockedAt: null,
+        lockedAt: data.lockedAt ?? null,
       },
     });
     reqs[key] = r.id;
@@ -93,41 +94,43 @@ export async function seedDogfoodProject(
     return r;
   };
 
-  // v0 Foundation Fix — 7 accepted (matches hardCap)
+  // v0 Foundation Fix — 7 accepted (matches hardCap).
+  // lockedAt set so unlocking v0 preserves individual lock — these are shipped.
+  const shippedAt = new Date();
   await createReq('enum', {
     title: 'Canonical status enum in shared package',
     status: 'accepted', milestoneId: v0.id, priority: 'must',
-    tags: ['backend', 'shared'],
+    tags: ['backend', 'shared'], lockedAt: shippedAt,
   });
   await createReq('migration', {
     title: 'Prisma migration with CHECK constraint',
     status: 'accepted', milestoneId: v0.id, priority: 'must',
-    tags: ['backend', 'database'],
+    tags: ['backend', 'database'], lockedAt: shippedAt,
   });
   await createReq('reqLock', {
     title: 'Individual requirement lock endpoint',
     status: 'accepted', milestoneId: v0.id, priority: 'must',
-    tags: ['backend', 'api'],
+    tags: ['backend', 'api'], lockedAt: shippedAt,
   });
   await createReq('mstLock', {
     title: 'Milestone lock with pre-gate and cascade',
     status: 'accepted', milestoneId: v0.id, priority: 'must',
-    tags: ['backend', 'api'],
+    tags: ['backend', 'api'], lockedAt: shippedAt,
   });
   await createReq('editGuard', {
     title: 'Edit guard on locked requirements',
     status: 'accepted', milestoneId: v0.id, priority: 'must',
-    tags: ['backend', 'api'],
+    tags: ['backend', 'api'], lockedAt: shippedAt,
   });
   await createReq('frontStatus', {
     title: 'Frontend status labels synced to shared',
     status: 'accepted', milestoneId: v0.id, priority: 'must',
-    tags: ['frontend'],
+    tags: ['frontend'], lockedAt: shippedAt,
   });
   await createReq('dogfoodSeed', {
     title: 'Dogfood seed with 3 projects for integration tests',
     status: 'accepted', milestoneId: v0.id, priority: 'must',
-    tags: ['backend', 'testing'],
+    tags: ['backend', 'testing'], lockedAt: shippedAt,
   });
 
   // v1 CRUD — in various states

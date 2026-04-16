@@ -37,8 +37,11 @@ interface SharedProjectData {
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
   draft: { label: 'Draft', color: 'bg-slate-500' },
-  active: { label: 'Active', color: 'bg-blue-500' },
-  completed: { label: 'Done', color: 'bg-green-500' },
+  active: { label: 'Active', color: 'bg-violet-400' },
+  in_progress: { label: 'In Progress', color: 'bg-amber-500' },
+  review: { label: 'In Review', color: 'bg-indigo-400' },
+  accepted: { label: 'Accepted', color: 'bg-green-500' },
+  rejected: { label: 'Rejected', color: 'bg-red-400' },
   archived: { label: 'Archived', color: 'bg-slate-600' },
 };
 
@@ -116,8 +119,8 @@ export function SharedProject() {
 
   // Progress
   const total = requirements.length;
-  const done = requirements.filter((r) => r.status === 'accepted').length;
-  const progressPct = total > 0 ? Math.round((done / total) * 100) : 0;
+  const accepted = requirements.filter((r) => r.status === 'accepted').length;
+  const progressPct = total > 0 ? Math.round((accepted / total) * 100) : 0;
 
   // Group by milestone
   const milestoneMap = new Map<string, { name: string; reqs: Requirement[] }>();
@@ -190,7 +193,7 @@ export function SharedProject() {
       <div className="border-b border-slate-800 bg-slate-900 px-4 py-4">
         <div className="mx-auto max-w-3xl">
           <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
-            <span>{done} of {total} done</span>
+            <span>{accepted} of {total} accepted</span>
             <span>{progressPct}%</span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-slate-700">
