@@ -1,6 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiFetch } from '../lib/api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  LOCK_GATE_ALLOWED,
+  REQUIREMENT_STATUSES,
+  type RequirementStatus,
+} from '@megaproduct/shared';
+import {
+  apiFetch,
+  lockRequirement,
+  unlockRequirement,
+} from '../lib/api';
 import {
   getStatusStyle,
   getStatusLabel,
@@ -8,8 +17,11 @@ import {
   PRIORITY_LABELS,
 } from '../lib/status-colors';
 
-// The actual status values the API accepts for PATCH
-const EDITABLE_STATUSES = ['draft', 'active', 'accepted', 'archived'] as const;
+// Editable statuses shown in the dropdown. 'accepted' is only reachable via
+// the Lock action; hide it from the manual menu.
+const EDITABLE_STATUSES = REQUIREMENT_STATUSES.filter(
+  (s) => s !== 'accepted',
+) as readonly RequirementStatus[];
 
 interface EdgeRef {
   id: string;
@@ -34,9 +46,10 @@ interface Version {
 interface MilestoneRef {
   id: string;
   name: string;
+  locked?: boolean;
 }
 
-interface RequirementFull {
+export interface RequirementFull {
   id: string;
   title: string;
   description: string | null;
@@ -46,95 +59,134 @@ interface RequirementFull {
   tags: string[];
   milestoneId: string | null;
   milestone: MilestoneRef | null;
-  edgesFrom: Edge[];
-  edgesTo: Edge[];
-  versions: Version[];
+  edgesFrom?: Edge[];
+  edgesTo?: Edge[];
+  versions?: Version[];
   createdAt: string;
   updatedAt: string;
+  lockedAt: string | null;
+  isLocked: boolean;
 }
 
 interface RequirementDetailProps {
-  requirementId: string | null;
+  requirement: RequirementFull;
   projectId: string;
+  onClose: () => void;
 }
 
 export function RequirementDetail({
-  requirementId,
+  requirement,
   projectId,
+  onClose,
 }: RequirementDetailProps) {
-  if (!requirementId) {
-    return (
-      <div className="flex flex-1 items-center justify-center bg-slate-950">
-        <div className="text-center">
-          <div className="mb-2 text-lg text-slate-500">No requirement selected</div>
-          <div className="text-sm text-slate-600">
-            Select a requirement from the list or create a new one
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <RequirementDetailInner
-      requirementId={requirementId}
-      projectId={projectId}
-    />
-  );
-}
-
-function RequirementDetailInner({
-  requirementId,
-  projectId,
-}: {
-  requirementId: string;
-  projectId: string;
-}) {
   const qc = useQueryClient();
+  const [lockError, setLockError] = useState<string | null>(null);
 
-  const { data: requirement, isLoading } = useQuery({
-    queryKey: ['requirement', projectId, requirementId],
-    queryFn: () =>
-      apiFetch<RequirementFull>(
-        `/projects/${projectId}/requirements/${requirementId}`,
-      ),
-  });
+  const invalidate = () => {
+    qc.invalidateQueries({
+      queryKey: ['requirement', projectId, requirement.id],
+    });
+    qc.invalidateQueries({ queryKey: ['requirements', projectId] });
+  };
 
   const updateMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) =>
-      apiFetch(`/projects/${projectId}/requirements/${requirementId}`, {
+      apiFetch(`/projects/${projectId}/requirements/${requirement.id}`, {
         method: 'PATCH',
         body: JSON.stringify(data),
       }),
-    onSuccess: () => {
-      qc.invalidateQueries({
-        queryKey: ['requirement', projectId, requirementId],
-      });
-      qc.invalidateQueries({ queryKey: ['requirements', projectId] });
-    },
+    onSuccess: invalidate,
   });
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-1 items-center justify-center bg-slate-950">
-        <div className="text-slate-500">Loading...</div>
-      </div>
-    );
-  }
+  const lockMutation = useMutation({
+    mutationFn: () => lockRequirement(projectId, requirement.id),
+    onSuccess: () => {
+      setLockError(null);
+      invalidate();
+    },
+    onError: (err: { message?: string } | Error) =>
+      setLockError(
+        (err as { message?: string }).message ?? 'Lock failed',
+      ),
+  });
 
-  if (!requirement) {
-    return (
-      <div className="flex flex-1 items-center justify-center bg-slate-950">
-        <div className="text-slate-500">Requirement not found</div>
-      </div>
-    );
-  }
+  const unlockMutation = useMutation({
+    mutationFn: () => unlockRequirement(projectId, requirement.id),
+    onSuccess: () => {
+      setLockError(null);
+      invalidate();
+    },
+    onError: (err: { message?: string } | Error) =>
+      setLockError(
+        (err as { message?: string }).message ?? 'Unlock failed',
+      ),
+  });
+
+  const canLock = (LOCK_GATE_ALLOWED as readonly string[]).includes(
+    requirement.status,
+  );
+  const locked = requirement.isLocked;
+  const isIndividuallyLocked =
+    requirement.lockedAt != null && !requirement.milestone?.locked;
+
+  const edgesFrom = requirement.edgesFrom ?? [];
+  const edgesTo = requirement.edgesTo ?? [];
+  const versions = requirement.versions ?? [];
 
   return (
     <div className="flex flex-1 flex-col overflow-y-auto bg-slate-950 p-6">
+      {/* Error banner */}
+      {lockError && (
+        <div className="mb-2 rounded border border-red-200 bg-red-50 p-2 text-red-800">
+          {lockError}
+        </div>
+      )}
+
+      {/* Action buttons */}
+      <div className="mb-3 flex gap-2">
+        {!locked && (
+          <button
+            onClick={() => lockMutation.mutate()}
+            disabled={!canLock || lockMutation.isPending}
+            title={
+              canLock ? 'Lock scope — prevents edits' : 'Move to review first'
+            }
+            className="rounded bg-green-600 px-3 py-1 text-white disabled:opacity-40"
+          >
+            {'\uD83D\uDD12'} Lock
+          </button>
+        )}
+        {locked && isIndividuallyLocked && (
+          <button
+            onClick={() => unlockMutation.mutate()}
+            disabled={unlockMutation.isPending}
+            className="rounded bg-amber-600 px-3 py-1 text-white disabled:opacity-40"
+          >
+            {'\uD83D\uDD13'} Unlock
+          </button>
+        )}
+        {locked && (
+          <button
+            onClick={() => updateMutation.mutate({ status: 'archived' })}
+            disabled={updateMutation.isPending}
+            className="rounded bg-red-600 px-3 py-1 text-white disabled:opacity-40"
+          >
+            Archive
+          </button>
+        )}
+        <button
+          onClick={onClose}
+          className="ml-auto rounded px-2 py-1 text-xs text-slate-500 hover:bg-slate-800 hover:text-white"
+          title="Close detail"
+        >
+          Close
+        </button>
+      </div>
+
       {/* Title */}
       <EditableTitle
         value={requirement.title}
+        disabled={locked}
         onSave={(title) => updateMutation.mutate({ title })}
       />
 
@@ -142,10 +194,12 @@ function RequirementDetailInner({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusBadge
           status={requirement.status}
+          disabled={locked}
           onChangeStatus={(status) => updateMutation.mutate({ status })}
         />
         <PriorityBadge
           priority={requirement.priority}
+          disabled={locked}
           onChangePriority={(priority) => updateMutation.mutate({ priority })}
         />
         <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-slate-400">
@@ -154,6 +208,7 @@ function RequirementDetailInner({
         {requirement.milestone && (
           <span className="rounded-md bg-slate-800 px-2 py-0.5 text-xs text-violet-300">
             {requirement.milestone.name}
+            {requirement.milestone.locked ? ' 🔒' : ''}
           </span>
         )}
       </div>
@@ -163,6 +218,7 @@ function RequirementDetailInner({
         <h3 className="mb-2 text-sm font-semibold text-slate-400">Description</h3>
         <EditableDescription
           value={requirement.description ?? ''}
+          disabled={locked}
           onSave={(description) => updateMutation.mutate({ description })}
         />
       </div>
@@ -197,12 +253,11 @@ function RequirementDetailInner({
       {/* Dependencies */}
       <div className="mt-6">
         <h3 className="mb-2 text-sm font-semibold text-slate-400">Dependencies</h3>
-        {requirement.edgesFrom.length === 0 &&
-        requirement.edgesTo.length === 0 ? (
+        {edgesFrom.length === 0 && edgesTo.length === 0 ? (
           <div className="text-sm text-slate-600">No dependencies</div>
         ) : (
           <div className="space-y-1">
-            {requirement.edgesFrom.map((edge) => (
+            {edgesFrom.map((edge) => (
               <div
                 key={edge.id}
                 className="flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1.5 text-sm"
@@ -213,7 +268,7 @@ function RequirementDetailInner({
                 </span>
               </div>
             ))}
-            {requirement.edgesTo.map((edge) => (
+            {edgesTo.map((edge) => (
               <div
                 key={edge.id}
                 className="flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1.5 text-sm"
@@ -233,11 +288,11 @@ function RequirementDetailInner({
       {/* Version History */}
       <div className="mt-6">
         <h3 className="mb-2 text-sm font-semibold text-slate-400">History</h3>
-        {requirement.versions.length === 0 ? (
+        {versions.length === 0 ? (
           <div className="text-sm text-slate-600">No history</div>
         ) : (
           <div className="space-y-1">
-            {requirement.versions.slice(0, 3).map((v) => (
+            {versions.slice(0, 3).map((v) => (
               <div
                 key={v.id}
                 className="flex items-center justify-between rounded-md bg-slate-900 px-3 py-1.5 text-sm"
@@ -266,9 +321,11 @@ function RequirementDetailInner({
 
 function EditableTitle({
   value,
+  disabled,
   onSave,
 }: {
   value: string;
+  disabled: boolean;
   onSave: (v: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -285,6 +342,21 @@ function EditableTitle({
     }
     setEditing(false);
   }, [draft, value, onSave]);
+
+  // When locked, render a disabled input (never enters editing mode) so that
+  // assistive tech + `getByDisplayValue` work and the control is visibly
+  // inert.
+  if (disabled) {
+    return (
+      <input
+        value={value}
+        readOnly
+        disabled
+        aria-label="Requirement title (locked)"
+        className="w-full cursor-not-allowed rounded bg-slate-900 px-2 py-1 text-xl font-bold text-slate-400"
+      />
+    );
+  }
 
   if (editing) {
     return (
@@ -318,9 +390,11 @@ function EditableTitle({
 
 function EditableDescription({
   value,
+  disabled,
   onSave,
 }: {
   value: string;
+  disabled: boolean;
   onSave: (v: string) => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -336,6 +410,19 @@ function EditableDescription({
     }
     setEditing(false);
   }, [draft, value, onSave]);
+
+  if (disabled) {
+    return (
+      <textarea
+        value={value}
+        readOnly
+        disabled
+        rows={4}
+        aria-label="Requirement description (locked)"
+        className="w-full cursor-not-allowed rounded bg-slate-900 px-3 py-2 text-sm text-slate-400"
+      />
+    );
+  }
 
   if (editing) {
     return (
@@ -368,9 +455,11 @@ function EditableDescription({
 
 function StatusBadge({
   status,
+  disabled,
   onChangeStatus,
 }: {
   status: string;
+  disabled: boolean;
   onChangeStatus: (s: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -380,8 +469,9 @@ function StatusBadge({
   return (
     <div className="relative">
       <button
-        onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium hover:bg-slate-800"
+        onClick={() => !disabled && setOpen(!open)}
+        disabled={disabled}
+        className="flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium hover:bg-slate-800 disabled:opacity-60"
         style={{ color }}
       >
         <span
@@ -390,7 +480,7 @@ function StatusBadge({
         />
         {label}
       </button>
-      {open && (
+      {open && !disabled && (
         <div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-slate-700 bg-slate-800 py-1 shadow-xl">
           {EDITABLE_STATUSES.map((s) => (
             <button
@@ -418,9 +508,11 @@ function StatusBadge({
 
 function PriorityBadge({
   priority,
+  disabled,
   onChangePriority,
 }: {
   priority: string;
+  disabled: boolean;
   onChangePriority: (p: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -432,13 +524,14 @@ function PriorityBadge({
   return (
     <div className="relative">
       <button
-        onClick={() => setOpen(!open)}
-        className="rounded-md px-2 py-0.5 text-xs font-medium hover:bg-slate-800"
+        onClick={() => !disabled && setOpen(!open)}
+        disabled={disabled}
+        className="rounded-md px-2 py-0.5 text-xs font-medium hover:bg-slate-800 disabled:opacity-60"
         style={{ color }}
       >
         {label}
       </button>
-      {open && (
+      {open && !disabled && (
         <div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-slate-700 bg-slate-800 py-1 shadow-xl">
           {priorities.map((p) => (
             <button

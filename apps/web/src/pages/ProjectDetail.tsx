@@ -4,7 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { RequirementList } from '../components/RequirementList';
-import { RequirementDetail } from '../components/RequirementDetail';
+import {
+  RequirementDetail,
+  type RequirementFull,
+} from '../components/RequirementDetail';
 import { MilestoneHeader } from '../components/MilestoneHeader';
 import { GraphView, type GraphNode, type GraphEdge } from '../components/GraphView';
 import { ViewToggle } from '../components/ViewToggle';
@@ -83,6 +86,15 @@ export function ProjectDetail() {
     queryKey: ['edges', id],
     queryFn: () => apiFetch<GraphEdge[]>(`/projects/${id}/edges`),
     enabled: isAuthenticated && !!id && viewMode === 'graph',
+  });
+
+  const { data: selectedRequirement } = useQuery({
+    queryKey: ['requirement', id, selectedReqId],
+    queryFn: () =>
+      apiFetch<RequirementFull>(
+        `/projects/${id}/requirements/${selectedReqId}`,
+      ),
+    enabled: isAuthenticated && !!id && !!selectedReqId,
   });
 
   // Compute graph data from requirements + edges
@@ -207,10 +219,15 @@ export function ProjectDetail() {
             />
 
             {/* Center panel: requirement detail */}
-            <RequirementDetail
-              requirementId={selectedReqId}
-              projectId={id}
-            />
+            {selectedRequirement ? (
+              <RequirementDetail
+                requirement={selectedRequirement}
+                projectId={id}
+                onClose={() => setSelectedReqId(null)}
+              />
+            ) : (
+              <EmptyDetail />
+            )}
           </>
         ) : (
           <>
@@ -226,10 +243,15 @@ export function ProjectDetail() {
 
             {/* Right panel: selected requirement detail */}
             <div className="w-[400px] shrink-0 border-l border-slate-800">
-              <RequirementDetail
-                requirementId={selectedReqId}
-                projectId={id}
-              />
+              {selectedRequirement ? (
+                <RequirementDetail
+                  requirement={selectedRequirement}
+                  projectId={id}
+                  onClose={() => setSelectedReqId(null)}
+                />
+              ) : (
+                <EmptyDetail />
+              )}
             </div>
           </>
         )}
@@ -241,6 +263,19 @@ export function ProjectDetail() {
         open={exportOpen}
         onClose={() => setExportOpen(false)}
       />
+    </div>
+  );
+}
+
+function EmptyDetail() {
+  return (
+    <div className="flex flex-1 items-center justify-center bg-slate-950">
+      <div className="text-center">
+        <div className="mb-2 text-lg text-slate-500">No requirement selected</div>
+        <div className="text-sm text-slate-600">
+          Select a requirement from the list or create a new one
+        </div>
+      </div>
     </div>
   );
 }
