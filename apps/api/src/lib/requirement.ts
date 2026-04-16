@@ -1,9 +1,12 @@
 import type { Requirement, Milestone } from '@prisma/client';
 import type { RequirementStatus } from '@megaproduct/shared';
-import { isValidTransition as sharedIsValidTransition } from '@megaproduct/shared';
+import {
+  LEGAL_MANUAL_TRANSITIONS,
+  isValidTransition as sharedIsValidTransition,
+} from '@megaproduct/shared';
 
 export type ReqWithMilestone = Requirement & {
-  milestone?: Pick<Milestone, 'id' | 'name' | 'locked'> | Milestone | null;
+  milestone?: Pick<Milestone, 'id' | 'name' | 'locked'> | null;
 };
 
 export function computeIsLocked(req: ReqWithMilestone): boolean {
@@ -47,7 +50,9 @@ export function assertValidTransition(
   to: RequirementStatus,
 ): void {
   if (!sharedIsValidTransition(from, to)) {
-    throw new InvalidTransitionError(from, to, []);
+    throw new InvalidTransitionError(from, to, [
+      ...(LEGAL_MANUAL_TRANSITIONS[from] ?? []),
+    ]);
   }
 }
 

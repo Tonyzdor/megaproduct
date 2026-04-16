@@ -131,11 +131,11 @@ export async function edgeRoutes(app: FastifyInstance) {
       const [fromReq, toReq] = await Promise.all([
         app.prisma.requirement.findUnique({
           where: { id: body.fromReqId },
-          select: { id: true, projectId: true },
+          include: { milestone: true },
         }),
         app.prisma.requirement.findUnique({
           where: { id: body.toReqId },
-          select: { id: true, projectId: true },
+          include: { milestone: true },
         }),
       ]);
 
@@ -163,15 +163,9 @@ export async function edgeRoutes(app: FastifyInstance) {
         }
       }
 
-      const fromReqFull = await app.prisma.requirement.findUnique({
-        where: { id: body.fromReqId }, include: { milestone: true },
-      });
-      const toReqFull = await app.prisma.requirement.findUnique({
-        where: { id: body.toReqId }, include: { milestone: true },
-      });
       try {
-        if (fromReqFull) assertNotLocked(fromReqFull);
-        if (toReqFull) assertNotLocked(toReqFull);
+        assertNotLocked(fromReq);
+        assertNotLocked(toReq);
       } catch (e) {
         if (respondWithLockError(reply, e)) return;
         throw e;
@@ -213,12 +207,16 @@ export async function edgeRoutes(app: FastifyInstance) {
       if (!existing || existing.projectId !== projectId)
         return reply.status(404).send({ error: 'Edge not found' });
 
-      const fromReq = await app.prisma.requirement.findUnique({
-        where: { id: existing.fromReqId }, include: { milestone: true },
-      });
-      const toReq = await app.prisma.requirement.findUnique({
-        where: { id: existing.toReqId }, include: { milestone: true },
-      });
+      const [fromReq, toReq] = await Promise.all([
+        app.prisma.requirement.findUnique({
+          where: { id: existing.fromReqId },
+          include: { milestone: true },
+        }),
+        app.prisma.requirement.findUnique({
+          where: { id: existing.toReqId },
+          include: { milestone: true },
+        }),
+      ]);
       try {
         if (fromReq) assertNotLocked(fromReq);
         if (toReq) assertNotLocked(toReq);

@@ -51,6 +51,7 @@ describe('Lock Guard (edit protection)', () => {
       });
       expect(res.statusCode).toBe(409);
       expect(res.json().error).toBe('requirement_locked');
+      expect(res.json().details?.reason).toBe('individual');
       expect(res.json().details?.unlockHint).toContain('unlock');
     });
 
@@ -165,6 +166,36 @@ describe('Lock Guard (edit protection)', () => {
         headers: authHeaders(token),
       });
       expect(res.statusCode).toBe(409);
+    });
+  });
+
+  describe('GET responses expose computed isLocked', () => {
+    it('list returns isLocked=true for locked req, false for unlocked', async () => {
+      const locked = await createLockedReq();
+      const unlockedRes = await app.inject({
+        method: 'POST', url: `/api/projects/${projectId}/requirements`,
+        headers: authHeaders(token), payload: { title: 'unlocked' },
+      });
+      const unlocked = unlockedRes.json().id;
+
+      const res = await app.inject({
+        method: 'GET', url: `/api/projects/${projectId}/requirements`,
+        headers: authHeaders(token),
+      });
+      expect(res.statusCode).toBe(200);
+      const items = res.json();
+      expect(items.find((r: any) => r.id === locked)?.isLocked).toBe(true);
+      expect(items.find((r: any) => r.id === unlocked)?.isLocked).toBe(false);
+    });
+
+    it('single returns isLocked=true for locked req', async () => {
+      const id = await createLockedReq();
+      const res = await app.inject({
+        method: 'GET', url: `/api/projects/${projectId}/requirements/${id}`,
+        headers: authHeaders(token),
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().isLocked).toBe(true);
     });
   });
 });

@@ -217,16 +217,11 @@ export async function requirementRoutes(app: FastifyInstance) {
         return reply.status(403).send({ error: 'Forbidden' });
 
       // Verify requirement exists and belongs to this project
-      const existing = await app.prisma.requirement.findUnique({
-        where: { id },
-      });
-      if (!existing || existing.projectId !== projectId)
-        return reply.status(404).send({ error: 'Requirement not found' });
-
       const existingWithMs = await app.prisma.requirement.findUnique({
         where: { id }, include: { milestone: true },
       });
-      if (!existingWithMs) return reply.status(404).send({ error: 'Requirement not found' });
+      if (!existingWithMs || existingWithMs.projectId !== projectId)
+        return reply.status(404).send({ error: 'Requirement not found' });
 
       const body = updateRequirementBody.parse(req.body);
 
@@ -301,17 +296,14 @@ export async function requirementRoutes(app: FastifyInstance) {
         return reply.status(403).send({ error: 'Forbidden' });
 
       // Verify requirement exists and belongs to this project
-      const existing = await app.prisma.requirement.findUnique({
-        where: { id },
-      });
-      if (!existing || existing.projectId !== projectId)
-        return reply.status(404).send({ error: 'Requirement not found' });
-
       const existingWithMs = await app.prisma.requirement.findUnique({
         where: { id }, include: { milestone: true },
       });
+      if (!existingWithMs || existingWithMs.projectId !== projectId)
+        return reply.status(404).send({ error: 'Requirement not found' });
+
       try {
-        assertNotLocked(existingWithMs!);
+        assertNotLocked(existingWithMs);
       } catch (e) {
         if (respondWithLockError(reply, e)) return;
         throw e;
