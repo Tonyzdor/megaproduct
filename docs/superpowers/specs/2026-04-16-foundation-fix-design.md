@@ -118,13 +118,14 @@ Exception: если `allowArchive=true` и `pendingStatus='archived'` — guard 
 **`POST /api/projects/:pid/milestones/:id/lock`:**
 1. Pre-gate: если `∃ req` с `status ∈ {draft, active, in_progress}` → `400 milestone_has_unready_requirements`.
 2. Hard cap simulation: `review + accepted > hardCap` → `409 hard_cap_exceeded`.
-3. Транзакция (`isolation=Serializable`): `Milestone.locked=true, lockedAt=now` + все `review` req → `accepted` + RequirementVersion записи с `changeReason: 'auto: milestone locked'`.
+3. Транзакция (`isolation=Serializable`): `Milestone.locked=true, lockedAt=now` + все `review` req → `accepted` + для каждого изменённого req создаётся `RequirementVersion` с `snapshot = JSON.parse(JSON.stringify(updatedReq))` (полный snapshot, существующий паттерн), `changedBy: 'system'`, `changeReason: 'auto: milestone locked'`, `versionNumber = maxVersionNumber + 1`.
 
 **`POST /api/projects/:pid/milestones/:id/unlock`:**
-- Транзакция: `Milestone.locked=false, lockedAt=null` + все `accepted` req с `lockedAt=null` → `review` + RequirementVersion записи.
+- Транзакция (Serializable): `Milestone.locked=false, lockedAt=null` + все `accepted` req с `lockedAt=null` (т.е. не залоченные individually) → `review` + RequirementVersion записи (формат тот же: full snapshot, `changedBy: 'system'`, `changeReason: 'auto: milestone unlocked'`).
 
 **`PATCH /api/projects/:pid/requirements/:rid`:**
 - Вызов `assertNotLocked(req, { allowArchive: true, pendingStatus: body.status })` перед mutation.
+- Exception для locked req: разрешён **только** body = `{ status: 'archived' }` (exactly one field). Body вида `{ status: 'archived', title: 'new' }` → 409. Body `{ title: 'new' }` → 409.
 - Guard fired → `409 requirement_locked`.
 
 **`DELETE /api/projects/:pid/requirements/:rid`:**
@@ -143,7 +144,7 @@ Exception: если `allowArchive=true` и `pendingStatus='archived'` — guard 
 isLocked: boolean; // req.lockedAt != null || req.milestone?.locked
 ```
 
-Инвариант вычисляется на сервере, frontend всегда доверяет этому полю.
+Вычисляется на сервере в каждом GET handler'е (`requirements.ts`, `export.ts`, `guest-links.ts`) после `findMany/findUnique` перед отправкой. Helper `computeIsLocked(req)` в `apps/api/src/lib/requirement.ts`. Не кэшируется. Frontend никогда не вычисляет сам.
 
 ### Error codes
 
