@@ -1,0 +1,11 @@
+{
+  "name": "@megaproduct/shared",
+  "private": true,
+  "version": "0.0.1",
+  "main": "./src/types.ts",
+  "types": "./src/types.ts",
+  "scripts": {
+    "test": "echo ok",
+    "lint": "echo ok"
+  }
+}
