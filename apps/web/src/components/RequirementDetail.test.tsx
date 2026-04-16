@@ -3,8 +3,9 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import { RequirementDetail } from './RequirementDetail';
+import type { RequirementFull } from '../lib/types';
 
-const mockReq = {
+const mockReq: RequirementFull = {
   id: 'r1',
   projectId: 'p1',
   title: 'Test',
@@ -18,13 +19,13 @@ const mockReq = {
   milestone: null,
   positionX: null,
   positionY: null,
-  tags: [] as string[],
-  edgesFrom: [] as Array<never>,
-  edgesTo: [] as Array<never>,
-  versions: [] as Array<never>,
+  tags: [],
+  edgesFrom: [],
+  edgesTo: [],
+  versions: [],
   createdAt: '2026-04-16',
   updatedAt: '2026-04-16',
-  lockedAt: null as string | null,
+  lockedAt: null,
   isLocked: false,
 };
 

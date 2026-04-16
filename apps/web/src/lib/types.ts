@@ -39,14 +39,35 @@ export interface RequirementListItem {
   lockedAt?: string | null;
 }
 
-// Full requirement (with description, version list) — from GET /:id.
+// Version snapshot shown in the version timeline.
+export interface RequirementVersion {
+  id: string;
+  versionNumber: number;
+  changedBy: string;
+  changeReason: string | null;
+  createdAt: string;
+}
+
+// Lightweight reference to another requirement, embedded in edges.
+export interface RequirementRef {
+  id: string;
+  title: string;
+}
+
+// Edge with populated requirement ref, as returned by GET /:id.
+export interface RequirementEdge {
+  id: string;
+  type: string;
+  toReq?: RequirementRef;
+  fromReq?: RequirementRef;
+}
+
+// Full requirement from GET /:id with all populated relations.
 export type RequirementFull = SharedRequirement & {
-  versions?: Array<{
-    id: string;
-    versionNumber: number;
-    changeReason: string | null;
-    createdAt: string;
-  }>;
+  milestone: MilestoneRef | null;
+  edgesFrom?: RequirementEdge[];
+  edgesTo?: RequirementEdge[];
+  versions?: RequirementVersion[];
 };
 
 export type Milestone = SharedMilestone & {

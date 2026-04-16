@@ -16,6 +16,15 @@ import {
   PRIORITY_COLORS,
   PRIORITY_LABELS,
 } from '../lib/status-colors';
+import type {
+  RequirementFull,
+  RequirementEdge,
+  RequirementVersion,
+} from '../lib/types';
+
+// Re-export for back-compat: consumers may still import RequirementFull
+// from this module. Canonical definition lives in ../lib/types.
+export type { RequirementFull } from '../lib/types';
 
 // Editable statuses shown in the dropdown. 'accepted' is only reachable via
 // the Lock action; hide it from the manual menu.
@@ -53,51 +62,6 @@ function formatLockError(err: unknown, fallback: string): string {
     return allowed ? `${msg}\nAllowed: ${allowed}` : msg;
   }
   return msg;
-}
-
-interface EdgeRef {
-  id: string;
-  title: string;
-}
-
-interface Edge {
-  id: string;
-  type: string;
-  toReq?: EdgeRef;
-  fromReq?: EdgeRef;
-}
-
-interface Version {
-  id: string;
-  versionNumber: number;
-  changedBy: string;
-  changeReason: string | null;
-  createdAt: string;
-}
-
-interface MilestoneRef {
-  id: string;
-  name: string;
-  locked?: boolean;
-}
-
-export interface RequirementFull {
-  id: string;
-  title: string;
-  description: string | null;
-  type: string;
-  status: string;
-  priority: string;
-  tags: string[];
-  milestoneId: string | null;
-  milestone: MilestoneRef | null;
-  edgesFrom?: Edge[];
-  edgesTo?: Edge[];
-  versions?: Version[];
-  createdAt: string;
-  updatedAt: string;
-  lockedAt: string | null;
-  isLocked: boolean;
 }
 
 interface RequirementDetailProps {
@@ -151,13 +115,16 @@ export function RequirementDetail({
   const canLock = (LOCK_GATE_ALLOWED as readonly string[]).includes(
     requirement.status,
   );
-  const locked = requirement.isLocked;
+  // SharedRequirement.isLocked is optional (`isLocked?: boolean`); coerce to
+  // a concrete boolean so child components with `disabled: boolean` props
+  // stay happy.
+  const locked = requirement.isLocked ?? false;
   const isIndividuallyLocked =
     requirement.lockedAt != null && !requirement.milestone?.locked;
 
-  const edgesFrom = requirement.edgesFrom ?? [];
-  const edgesTo = requirement.edgesTo ?? [];
-  const versions = requirement.versions ?? [];
+  const edgesFrom: RequirementEdge[] = requirement.edgesFrom ?? [];
+  const edgesTo: RequirementEdge[] = requirement.edgesTo ?? [];
+  const versions: RequirementVersion[] = requirement.versions ?? [];
 
   return (
     <div className="flex flex-1 flex-col overflow-y-auto bg-slate-950 p-6">
