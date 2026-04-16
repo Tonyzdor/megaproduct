@@ -1,6 +1,17 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
+import {
+  RequirementStatusSchema,
+  canLockRequirement,
+  transitionOnLock,
+  transitionOnUnlock,
+} from '@megaproduct/shared';
+import {
+  computeIsLocked,
+  NotLockableStatusError,
+} from '../lib/requirement.js';
+import { respondWithLockError } from '../plugins/lock-guard.js';
 
 // --- Zod schemas ---
 
@@ -11,7 +22,7 @@ const requirementTypeEnum = z.enum([
   'constraint',
 ]);
 
-const statusEnum = z.enum(['draft', 'active', 'completed', 'archived']);
+const statusEnum = RequirementStatusSchema;
 
 const priorityEnum = z.enum(['must', 'should', 'could', 'wont']);
 
@@ -281,4 +292,100 @@ export async function requirementRoutes(app: FastifyInstance) {
       return { ok: true };
     },
   );
+
+  // POST /projects/:projectId/requirements/:id/lock
+  app.post('/projects/:projectId/requirements/:id/lock', async (req, reply) => {
+    const { projectId, id } = req.params as { projectId: string; id: string };
+    const { error } = await getOwnedProject(app, projectId, req.userId!);
+    if (error === 'not_found') return reply.status(404).send({ error: 'Project not found' });
+    if (error === 'forbidden') return reply.status(403).send({ error: 'Forbidden' });
+
+    const existing = await app.prisma.requirement.findUnique({
+      where: { id }, include: { milestone: true },
+    });
+    if (!existing || existing.projectId !== projectId)
+      return reply.status(404).send({ error: 'Requirement not found' });
+
+    try {
+      if (!canLockRequirement({ status: existing.status as any })) {
+        throw new NotLockableStatusError(existing.status);
+      }
+
+      const result = await app.prisma.$transaction(async (tx) => {
+        const newStatus = transitionOnLock(existing.status as any);
+        const updated = await tx.requirement.update({
+          where: { id },
+          data: { status: newStatus, lockedAt: new Date() },
+          include: { milestone: true },
+        });
+        const count = await tx.requirementVersion.count({ where: { requirementId: id } });
+        await tx.requirementVersion.create({
+          data: {
+            requirementId: id,
+            versionNumber: count + 1,
+            snapshot: JSON.parse(JSON.stringify(updated)),
+            changedBy: 'system',
+            changedById: req.userId!,
+            changeReason: 'auto: requirement locked individually',
+          },
+        });
+        return updated;
+      });
+
+      return { ...result, isLocked: computeIsLocked(result) };
+    } catch (e) {
+      if (respondWithLockError(reply, e)) return;
+      throw e;
+    }
+  });
+
+  // POST /projects/:projectId/requirements/:id/unlock
+  app.post('/projects/:projectId/requirements/:id/unlock', async (req, reply) => {
+    const { projectId, id } = req.params as { projectId: string; id: string };
+    const { error } = await getOwnedProject(app, projectId, req.userId!);
+    if (error === 'not_found') return reply.status(404).send({ error: 'Project not found' });
+    if (error === 'forbidden') return reply.status(403).send({ error: 'Forbidden' });
+
+    const existing = await app.prisma.requirement.findUnique({
+      where: { id }, include: { milestone: true },
+    });
+    if (!existing || existing.projectId !== projectId)
+      return reply.status(404).send({ error: 'Requirement not found' });
+
+    if (existing.milestone?.locked) {
+      return reply.status(409).send({
+        error: 'requirement_locked',
+        message: 'Cannot unlock requirement while milestone is locked. Unlock milestone first.',
+        details: {
+          reason: 'in_locked_milestone',
+          milestoneId: existing.milestone.id,
+          milestoneName: existing.milestone.name,
+          unlockHint: `POST /api/projects/${projectId}/milestones/${existing.milestone.id}/unlock`,
+        },
+      });
+    }
+
+    const result = await app.prisma.$transaction(async (tx) => {
+      const newStatus = transitionOnUnlock(existing.status as any);
+      const updated = await tx.requirement.update({
+        where: { id },
+        data: { status: newStatus, lockedAt: null },
+        include: { milestone: true },
+      });
+      const count = await tx.requirementVersion.count({ where: { requirementId: id } });
+      await tx.requirementVersion.create({
+        data: {
+          requirementId: id,
+          versionNumber: count + 1,
+          snapshot: JSON.parse(JSON.stringify(updated)),
+          changedBy: 'system',
+          changedById: req.userId!,
+          changeReason: 'auto: requirement unlocked individually',
+        },
+      });
+      return updated;
+    });
+
+    return { ...result, isLocked: computeIsLocked(result) };
+  });
 }
