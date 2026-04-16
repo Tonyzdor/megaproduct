@@ -1,4 +1,3 @@
-import fp from 'fastify-plugin';
 import type { FastifyReply } from 'fastify';
 import {
   RequirementLockedError,
@@ -47,7 +46,3 @@ export function respondWithLockError(
   }
   return false;
 }
-
-export const lockGuardPlugin = fp(async () => {
-  // No state, just re-export. Included as plugin for future extensibility.
-});

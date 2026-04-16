@@ -6,6 +6,7 @@ import {
   canLockRequirement,
   transitionOnLock,
   transitionOnUnlock,
+  type RequirementStatus,
 } from '@megaproduct/shared';
 import {
   computeIsLocked,
@@ -307,12 +308,12 @@ export async function requirementRoutes(app: FastifyInstance) {
       return reply.status(404).send({ error: 'Requirement not found' });
 
     try {
-      if (!canLockRequirement({ status: existing.status as any })) {
+      if (!canLockRequirement({ status: existing.status as RequirementStatus })) {
         throw new NotLockableStatusError(existing.status);
       }
 
       const result = await app.prisma.$transaction(async (tx) => {
-        const newStatus = transitionOnLock(existing.status as any);
+        const newStatus = transitionOnLock(existing.status as RequirementStatus);
         const updated = await tx.requirement.update({
           where: { id },
           data: { status: newStatus, lockedAt: new Date() },
@@ -366,7 +367,7 @@ export async function requirementRoutes(app: FastifyInstance) {
     }
 
     const result = await app.prisma.$transaction(async (tx) => {
-      const newStatus = transitionOnUnlock(existing.status as any);
+      const newStatus = transitionOnUnlock(existing.status as RequirementStatus);
       const updated = await tx.requirement.update({
         where: { id },
         data: { status: newStatus, lockedAt: null },
