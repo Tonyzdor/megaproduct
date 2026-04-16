@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { lockMilestone, unlockMilestone } from '../lib/api';
 import type { Milestone } from '../lib/types';
+import { ErrorBanner } from './ErrorBanner';
 
 interface MilestoneHeaderProps {
   milestones: Milestone[];
@@ -68,18 +69,12 @@ export function MilestoneHeader({
   return (
     <div className="border-b border-slate-800 bg-slate-900/50">
       {errorBanner && (
-        <div
-          role="alert"
-          className="flex items-start justify-between gap-2 border-b border-red-900/40 bg-red-900/30 px-4 py-2 text-sm text-red-200"
-        >
-          <pre className="whitespace-pre-wrap font-sans">{errorBanner}</pre>
-          <button
-            onClick={() => setErrorBanner(null)}
-            className="shrink-0 text-xs text-red-200 hover:text-white"
-            aria-label="Dismiss error"
-          >
-            ×
-          </button>
+        <div className="px-4 pt-2">
+          <ErrorBanner
+            kind="error"
+            message={<pre className="whitespace-pre-wrap font-sans">{errorBanner}</pre>}
+            onDismiss={() => setErrorBanner(null)}
+          />
         </div>
       )}
       <div className="flex items-center gap-2 overflow-x-auto px-4 py-2">
