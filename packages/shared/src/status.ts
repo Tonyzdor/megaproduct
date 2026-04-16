@@ -14,19 +14,11 @@ export type RequirementStatus = (typeof REQUIREMENT_STATUSES)[number];
 
 export const RequirementStatusSchema = z.enum(REQUIREMENT_STATUSES);
 
-export const LOCK_GATE_ALLOWED: RequirementStatus[] = [
-  'review',
-  'accepted',
-  'rejected',
-];
+export const LOCK_GATE_ALLOWED = ['review', 'accepted', 'rejected'] as const satisfies readonly RequirementStatus[];
 
-export const TERMINAL_STATUSES: RequirementStatus[] = [
-  'accepted',
-  'rejected',
-  'archived',
-];
+export const TERMINAL_STATUSES = ['accepted', 'rejected', 'archived'] as const satisfies readonly RequirementStatus[];
 
-export const LEGAL_MANUAL_TRANSITIONS: Record<RequirementStatus, RequirementStatus[]> = {
+export const LEGAL_MANUAL_TRANSITIONS: Readonly<Record<RequirementStatus, readonly RequirementStatus[]>> = {
   draft: ['active', 'archived'],
   active: ['in_progress', 'review', 'rejected', 'archived'],
   in_progress: ['review', 'active', 'rejected', 'archived'],
@@ -37,7 +29,7 @@ export const LEGAL_MANUAL_TRANSITIONS: Record<RequirementStatus, RequirementStat
 };
 
 export function canLockRequirement(req: { status: RequirementStatus }): boolean {
-  return LOCK_GATE_ALLOWED.includes(req.status);
+  return (LOCK_GATE_ALLOWED as readonly RequirementStatus[]).includes(req.status);
 }
 
 export function transitionOnLock(status: RequirementStatus): RequirementStatus {
@@ -52,6 +44,7 @@ export function isValidTransition(
   from: RequirementStatus,
   to: RequirementStatus,
 ): boolean {
+  // Idempotent PATCH: a no-op status change is always valid (standard HTTP semantics).
   if (from === to) return true;
   return LEGAL_MANUAL_TRANSITIONS[from]?.includes(to) ?? false;
 }

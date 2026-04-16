@@ -108,6 +108,12 @@ describe('isValidTransition (manual PATCH)', () => {
   it('allows rejected → review (reopen)', () => {
     expect(isValidTransition('rejected', 'review')).toBe(true);
   });
+
+  it('treats no-op self-transition as valid (idempotent PATCH)', () => {
+    expect(isValidTransition('accepted', 'accepted')).toBe(true);
+    expect(isValidTransition('draft', 'draft')).toBe(true);
+    expect(isValidTransition('archived', 'archived')).toBe(true);
+  });
 });
 
 describe('TERMINAL_STATUSES & LOCK_GATE_ALLOWED', () => {
