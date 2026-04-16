@@ -57,34 +57,34 @@ export function MilestoneHeader({
         All
       </button>
       {milestones.map((m) => (
-        <button
-          key={m.id}
-          onClick={() => onSelectMilestone(m.id)}
-          className={`flex shrink-0 items-center gap-2 rounded-md px-3 py-1 text-sm font-medium transition ${
-            selectedMilestoneId === m.id
-              ? 'bg-violet-600/20 text-violet-300'
-              : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          <span>{m.name}</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-violet-900/40 px-2 py-0.5 text-xs text-violet-300">
-            {m.locked ? '\uD83D\uDD12' : '\uD83D\uDD13'} {m._count.requirements} of{' '}
-            {m.hardCap} max
-          </span>
+        <div key={m.id} className="flex shrink-0 items-center gap-1">
           <button
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={() => onSelectMilestone(m.id)}
+            className={`flex items-center gap-2 rounded-md px-3 py-1 text-sm font-medium transition ${
+              selectedMilestoneId === m.id
+                ? 'bg-violet-600/20 text-violet-300'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <span>{m.name}</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-violet-900/40 px-2 py-0.5 text-xs text-violet-300">
+              {m.locked ? '\uD83D\uDD12' : '\uD83D\uDD13'} {m._count.requirements} of{' '}
+              {m.hardCap} max
+            </span>
+          </button>
+          <button
+            onClick={() =>
               lockMutation.mutate({
                 id: m.id,
                 action: m.locked ? 'unlock' : 'lock',
-              });
-            }}
-            className="ml-1 rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate-700 hover:text-white"
+              })
+            }
+            className="rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate-700 hover:text-white"
             title={m.locked ? 'Unlock milestone' : 'Lock milestone'}
           >
             {m.locked ? 'Unlock' : 'Lock'}
           </button>
-        </button>
+        </div>
       ))}
     </div>
   );
