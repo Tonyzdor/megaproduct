@@ -1,0 +1,255 @@
+import { useState } from 'react';
+import { apiFetch } from '../lib/api';
+
+interface ExportPanelProps {
+  projectId: string;
+  open: boolean;
+  onClose: () => void;
+}
+
+interface ExportResult {
+  content: string;
+  filename: string;
+}
+
+interface HookConfigResult {
+  config: object;
+  shellScript: string;
+}
+
+type ExportFormat = 'claude-md' | 'cursorrules' | 'agents-md' | 'json';
+
+const FORMAT_META: Record<ExportFormat, { label: string; description: string }> = {
+  'claude-md': {
+    label: 'CLAUDE.md',
+    description: 'Requirements scope file for Claude Code',
+  },
+  cursorrules: {
+    label: '.cursorrules',
+    description: 'Scope rules for Cursor AI editor',
+  },
+  'agents-md': {
+    label: 'AGENTS.md',
+    description: 'Agent instructions for AI coding tools',
+  },
+  json: {
+    label: 'JSON Export',
+    description: 'All requirements, edges, and milestones as JSON',
+  },
+};
+
+function downloadBlob(content: string, filename: string) {
+  const blob = new Blob([content], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}
+
+export function ExportPanel({ projectId, open, onClose }: ExportPanelProps) {
+  const [loading, setLoading] = useState<string | null>(null);
+  const [hookConfig, setHookConfig] = useState<HookConfigResult | null>(null);
+  const [copied, setCopied] = useState<'config' | 'script' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!open) return null;
+
+  async function handleExport(format: ExportFormat) {
+    setLoading(format);
+    setError(null);
+    try {
+      const result = await apiFetch<ExportResult>(
+        `/projects/${projectId}/export/${format}`,
+      );
+      downloadBlob(result.content, result.filename);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Export failed');
+    } finally {
+      setLoading(null);
+    }
+  }
+
+  async function handleHookConfig() {
+    setLoading('hook-config');
+    setError(null);
+    try {
+      const result = await apiFetch<HookConfigResult>(
+        `/projects/${projectId}/export/hook-config`,
+      );
+      setHookConfig(result);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to generate hook config');
+    } finally {
+      setLoading(null);
+    }
+  }
+
+  async function copyToClipboard(text: string, type: 'config' | 'script') {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(type);
+      setTimeout(() => setCopied(null), 2000);
+    } catch {
+      // Fallback for older browsers
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setCopied(type);
+      setTimeout(() => setCopied(null), 2000);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end">
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-black/50"
+        onClick={onClose}
+      />
+
+      {/* Drawer */}
+      <div className="relative w-full max-w-lg bg-slate-900 border-l border-slate-700 overflow-y-auto">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-700 bg-slate-900 px-6 py-4">
+          <h2 className="text-lg font-semibold text-white">Export</h2>
+          <button
+            onClick={onClose}
+            className="text-slate-400 hover:text-white text-xl leading-none"
+            aria-label="Close"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          {error && (
+            <div className="rounded border border-red-800 bg-red-900/30 px-4 py-2 text-sm text-red-300">
+              {error}
+            </div>
+          )}
+
+          {/* Export format buttons */}
+          <div className="space-y-3">
+            <h3 className="text-sm font-medium text-slate-400 uppercase tracking-wide">
+              Download Scope Files
+            </h3>
+            <p className="text-xs text-slate-500">
+              Exports accepted requirements from locked milestones.
+            </p>
+
+            {(Object.entries(FORMAT_META) as [ExportFormat, typeof FORMAT_META[ExportFormat]][]).map(
+              ([format, meta]) => (
+                <button
+                  key={format}
+                  onClick={() => handleExport(format)}
+                  disabled={loading !== null}
+                  className="flex w-full items-center justify-between rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-left transition hover:border-violet-500 hover:bg-slate-800/80 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <div>
+                    <div className="text-sm font-medium text-white">
+                      {meta.label}
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      {meta.description}
+                    </div>
+                  </div>
+                  <span className="text-xs text-slate-500">
+                    {loading === format ? 'Exporting...' : 'Download'}
+                  </span>
+                </button>
+              ),
+            )}
+          </div>
+
+          {/* Hook config section */}
+          <div className="space-y-3 border-t border-slate-700 pt-4">
+            <h3 className="text-sm font-medium text-slate-400 uppercase tracking-wide">
+              Claude Code Hook Config
+            </h3>
+            <p className="text-xs text-slate-500">
+              Generate a PreToolUse hook that blocks edits outside locked scope.
+            </p>
+
+            {!hookConfig ? (
+              <button
+                onClick={handleHookConfig}
+                disabled={loading !== null}
+                className="flex w-full items-center justify-between rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-left transition hover:border-violet-500 hover:bg-slate-800/80 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <div>
+                  <div className="text-sm font-medium text-white">
+                    Generate Hook Config
+                  </div>
+                  <div className="text-xs text-slate-400">
+                    .claude/settings.json + scope-check.sh
+                  </div>
+                </div>
+                <span className="text-xs text-slate-500">
+                  {loading === 'hook-config' ? 'Generating...' : 'Generate'}
+                </span>
+              </button>
+            ) : (
+              <div className="space-y-4">
+                {/* Config JSON */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-medium text-slate-300">
+                      .claude/settings.json (hooks section)
+                    </span>
+                    <button
+                      onClick={() =>
+                        copyToClipboard(
+                          JSON.stringify(hookConfig.config, null, 2),
+                          'config',
+                        )
+                      }
+                      className="text-xs text-violet-400 hover:text-violet-300"
+                    >
+                      {copied === 'config' ? 'Copied!' : 'Copy'}
+                    </button>
+                  </div>
+                  <pre className="overflow-x-auto rounded bg-slate-950 p-3 text-xs text-slate-300 border border-slate-700">
+                    {JSON.stringify(hookConfig.config, null, 2)}
+                  </pre>
+                </div>
+
+                {/* Shell script */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-medium text-slate-300">
+                      .claude/hooks/scope-check.sh
+                    </span>
+                    <button
+                      onClick={() =>
+                        copyToClipboard(hookConfig.shellScript, 'script')
+                      }
+                      className="text-xs text-violet-400 hover:text-violet-300"
+                    >
+                      {copied === 'script' ? 'Copied!' : 'Copy'}
+                    </button>
+                  </div>
+                  <pre className="overflow-x-auto rounded bg-slate-950 p-3 text-xs text-slate-300 border border-slate-700 max-h-64 overflow-y-auto">
+                    {hookConfig.shellScript}
+                  </pre>
+                </div>
+
+                <button
+                  onClick={() => setHookConfig(null)}
+                  className="text-xs text-slate-500 hover:text-slate-300"
+                >
+                  Regenerate
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

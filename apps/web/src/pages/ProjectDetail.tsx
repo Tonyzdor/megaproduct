@@ -8,6 +8,7 @@ import { RequirementDetail } from '../components/RequirementDetail';
 import { MilestoneHeader } from '../components/MilestoneHeader';
 import { GraphView, type GraphNode, type GraphEdge } from '../components/GraphView';
 import { ViewToggle } from '../components/ViewToggle';
+import { ExportPanel } from '../components/ExportPanel';
 
 /* ---- Types matching API responses ---- */
 
@@ -54,6 +55,7 @@ export function ProjectDetail() {
   const [selectedReqId, setSelectedReqId] = useState<string | null>(null);
   const [milestoneFilter, setMilestoneFilter] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'graph'>('list');
+  const [exportOpen, setExportOpen] = useState(false);
 
   const {
     data: project,
@@ -159,6 +161,12 @@ export function ProjectDetail() {
           <h1 className="text-sm font-semibold text-white">{project.name}</h1>
         </div>
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => setExportOpen(true)}
+            className="rounded border border-slate-700 bg-slate-800 px-3 py-1 text-xs text-slate-300 transition hover:border-violet-500 hover:text-white"
+          >
+            Export
+          </button>
           <ViewToggle mode={viewMode} onToggle={setViewMode} />
           <span className="text-xs text-slate-500">{user?.email}</span>
           {user?.avatarUrl && (
@@ -226,6 +234,13 @@ export function ProjectDetail() {
           </>
         )}
       </div>
+
+      {/* Export drawer */}
+      <ExportPanel
+        projectId={id}
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+      />
     </div>
   );
 }
