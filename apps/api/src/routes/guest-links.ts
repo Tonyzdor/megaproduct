@@ -152,10 +152,9 @@ export async function sharedRoutes(app: FastifyInstance) {
     let requirementWhere: Record<string, unknown> = { projectId };
 
     if (viewScope === 'locked_only') {
-      // Only accepted (active/completed) requirements in locked milestones
       requirementWhere = {
         projectId,
-        status: { in: ['active', 'completed'] },
+        status: { in: ['accepted', 'rejected'] },
         milestone: { locked: true },
       };
     } else {
