@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  githubId        String?   @unique
+  avatarUrl       String?
+  displayName     String?
+  tier            String    @default("free")
+  subscriptionStatus String @default("active")
+  createdAt       DateTime  @default(now())
+  lastActiveAt    DateTime  @default(now())
+
+  projects     Project[]
+  requirements Requirement[] @relation("RequirementOwner")
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  ownerId     String
+  name        String
+  description String?
+  settings    Json     @default("{\"hardCapDefault\":3,\"defaultView\":\"list\",\"mcpEnabled\":false}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner        User          @relation(fields: [ownerId], references: [id])
+  milestones   Milestone[]
+  requirements Requirement[]
+  edges        Edge[]
+  guestLinks   GuestLink[]
+}
+
+model Milestone {
+  id          String    @id @default(cuid())
+  projectId   String
+  name        String
+  description String?
+  hardCap     Int       @default(3)
+  locked      Boolean   @default(false)
+  lockedAt    DateTime?
+  targetDate  DateTime?
+  orderIndex  Int       @default(0)
+
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirements Requirement[]
+}
+
+model Requirement {
+  id           String    @id @default(cuid())
+  projectId    String
+  title        String
+  description  String?
+  type         String    @default("user_story")
+  status       String    @default("draft")
+  priority     String    @default("should")
+  ownerId      String?
+  confidence   String?
+  milestoneId  String?
+  positionX    Float?
+  positionY    Float?
+  tags         String[]  @default([])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  lockedAt     DateTime?
+
+  project   Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  owner     User?      @relation("RequirementOwner", fields: [ownerId], references: [id])
+  milestone Milestone? @relation(fields: [milestoneId], references: [id])
+
+  edgesFrom Edge[] @relation("EdgeFrom")
+  edgesTo   Edge[] @relation("EdgeTo")
+  versions  RequirementVersion[]
+}
+
+model Edge {
+  id          String   @id @default(cuid())
+  projectId   String
+  fromReqId   String
+  toReqId     String
+  type        String   @default("depends_on")
+  description String?
+  createdBy   String   @default("user")
+  createdAt   DateTime @default(now())
+
+  project Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  fromReq Requirement @relation("EdgeFrom", fields: [fromReqId], references: [id], onDelete: Cascade)
+  toReq   Requirement @relation("EdgeTo", fields: [toReqId], references: [id], onDelete: Cascade)
+
+  @@unique([fromReqId, toReqId, type])
+}
+
+model RequirementVersion {
+  id            String   @id @default(cuid())
+  requirementId String
+  versionNumber Int
+  snapshot      Json
+  changedBy     String   @default("user")
+  changedById   String?
+  changeReason  String?
+  createdAt     DateTime @default(now())
+
+  requirement Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+
+  @@unique([requirementId, versionNumber])
+}
+
+model GuestLink {
+  id         String    @id @default(cuid())
+  projectId  String
+  slug       String    @unique
+  viewScope  String    @default("locked_only")
+  expiresAt  DateTime?
+  viewCount  Int       @default(0)
+  createdAt  DateTime  @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
