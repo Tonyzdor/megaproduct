@@ -3,6 +3,7 @@ import { Landing } from './pages/Landing';
 import { Dashboard } from './pages/Dashboard';
 import { AuthCallback } from './pages/AuthCallback';
 import { Projects } from './pages/Projects';
+import { ProjectDetail } from './pages/ProjectDetail';
 
 export default function App() {
   return (
@@ -11,7 +12,7 @@ export default function App() {
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route path="/projects" element={<Projects />} />
-      <Route path="/projects/:id" element={<div>Project detail — Phase 2 Task 5</div>} />
+      <Route path="/projects/:id" element={<ProjectDetail />} />
     </Routes>
   );
 }
