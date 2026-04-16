@@ -1,59 +1,41 @@
 import { PrismaClient } from '@prisma/client';
+import { seedDogfoodProject, seedTodoProject, seedEcommerceProject } from '../test/fixtures.js';
 
 const prisma = new PrismaClient();
 
-async function seed() {
-  // Create demo user
-  const user = await prisma.user.upsert({
-    where: { email: 'demo@megaproduct.app' },
-    update: {},
-    create: { email: 'demo@megaproduct.app', displayName: 'Demo User', tier: 'pro' },
-  });
+async function main() {
+  console.log('Seeding database...');
 
-  // Create demo project
-  const project = await prisma.project.create({
-    data: {
-      ownerId: user.id,
-      name: 'Todo App MVP',
-      description: 'A simple todo application — demo project to explore megaProduct',
-      settings: { hardCapDefault: 3, defaultView: 'list', mcpEnabled: false },
+  const demoUser = await prisma.user.upsert({
+    where: { email: 'demo@megaproduct.app' },
+    update: { lastActiveAt: new Date() },
+    create: {
+      email: 'demo@megaproduct.app',
+      displayName: 'Demo User',
+      tier: 'pro',
     },
   });
 
-  // Create milestones
-  const v1 = await prisma.milestone.create({
-    data: { projectId: project.id, name: 'v1 MVP', hardCap: 3, orderIndex: 0 },
-  });
-  const v2 = await prisma.milestone.create({
-    data: { projectId: project.id, name: 'v2 Enhancements', hardCap: 5, orderIndex: 1 },
-  });
+  // Clean old projects for idempotency
+  await prisma.project.deleteMany({ where: { ownerId: demoUser.id } });
 
-  // Create requirements
-  const reqs = await Promise.all([
-    prisma.requirement.create({ data: { projectId: project.id, title: 'User can add a todo', status: 'accepted', priority: 'must', milestoneId: v1.id, ownerId: user.id } }),
-    prisma.requirement.create({ data: { projectId: project.id, title: 'User can mark todo complete', status: 'accepted', priority: 'must', milestoneId: v1.id, ownerId: user.id } }),
-    prisma.requirement.create({ data: { projectId: project.id, title: 'User can delete a todo', status: 'accepted', priority: 'must', milestoneId: v1.id, ownerId: user.id } }),
-    prisma.requirement.create({ data: { projectId: project.id, title: 'User can edit todo text', status: 'draft', priority: 'should', milestoneId: v2.id, ownerId: user.id } }),
-    prisma.requirement.create({ data: { projectId: project.id, title: 'User can archive completed todos', status: 'draft', priority: 'could', milestoneId: v2.id } }),
-    prisma.requirement.create({ data: { projectId: project.id, title: 'User can filter by status', status: 'draft', priority: 'should', milestoneId: v2.id } }),
-    prisma.requirement.create({ data: { projectId: project.id, title: 'Todo persists through page refresh', status: 'in_progress', priority: 'must', milestoneId: v1.id, ownerId: user.id } }),
-  ]);
+  const dogfood = await seedDogfoodProject(prisma, demoUser.id);
+  const todo = await seedTodoProject(prisma, demoUser.id);
+  const ecom = await seedEcommerceProject(prisma, demoUser.id);
 
-  // Create edges
-  await prisma.edge.createMany({
-    data: [
-      { projectId: project.id, fromReqId: reqs[0].id, toReqId: reqs[1].id, type: 'depends_on' },
-      { projectId: project.id, fromReqId: reqs[0].id, toReqId: reqs[2].id, type: 'depends_on' },
-      { projectId: project.id, fromReqId: reqs[3].id, toReqId: reqs[0].id, type: 'depends_on' },
-      { projectId: project.id, fromReqId: reqs[4].id, toReqId: reqs[1].id, type: 'depends_on' },
-      { projectId: project.id, fromReqId: reqs[5].id, toReqId: reqs[0].id, type: 'relates_to' },
-      { projectId: project.id, fromReqId: reqs[6].id, toReqId: reqs[0].id, type: 'depends_on' },
-    ],
-  });
+  const reqCount = await prisma.requirement.count({ where: { project: { ownerId: demoUser.id } } });
 
-  console.log(`Seeded: project "${project.name}" with ${reqs.length} requirements`);
+  console.log(`Demo user: ${demoUser.email}`);
+  console.log(`Projects: megaProduct MVP (${dogfood.projectId}), Todo App (${todo.projectId}), E-commerce (${ecom.projectId})`);
+  console.log(`Requirements: ${reqCount}`);
+  console.log(`v0 Foundation Fix locked with 7 accepted requirements`);
 }
 
-seed()
-  .catch(console.error)
-  .finally(() => prisma.$disconnect());
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
