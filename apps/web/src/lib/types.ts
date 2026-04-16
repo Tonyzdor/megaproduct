@@ -43,6 +43,7 @@ export interface RequirementListItem {
 export interface RequirementVersion {
   id: string;
   versionNumber: number;
+  // Free-form user identifier (e.g. 'system' or user id), not an enum.
   changedBy: string;
   changeReason: string | null;
   createdAt: string;
@@ -57,7 +58,7 @@ export interface RequirementRef {
 // Edge with populated requirement ref, as returned by GET /:id.
 export interface RequirementEdge {
   id: string;
-  type: string;
+  type: EdgeType;
   toReq?: RequirementRef;
   fromReq?: RequirementRef;
 }
