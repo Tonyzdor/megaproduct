@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
 import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
 import { runSerializable } from '../lib/serializable.js';
+import { writeRequirementVersion } from '../lib/versions.js';
 import {
   parseParams,
   respondValidationError,
@@ -39,19 +40,7 @@ async function cascadeReqStatus(
       where: { id },
       data: { status: params.targetFn(current.status as RequirementStatus) },
     });
-    const count = await tx.requirementVersion.count({
-      where: { requirementId: id },
-    });
-    await tx.requirementVersion.create({
-      data: {
-        requirementId: id,
-        versionNumber: count + 1,
-        snapshot: JSON.parse(JSON.stringify(updated)),
-        changedBy: 'system',
-        changedById: params.userId,
-        changeReason: params.reason,
-      },
-    });
+    await writeRequirementVersion(tx, id, params.userId, params.reason, updated, 'system');
   }
 }
 
