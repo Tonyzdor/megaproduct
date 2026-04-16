@@ -27,7 +27,7 @@ export interface PriorityMeta {
 export const PRIORITY_CONFIG: Record<Priority, PriorityMeta> = {
   must: { label: 'Must', text: 'text-red-400', hex: '#F87171' },
   should: { label: 'Should', text: 'text-amber-400', hex: '#F59E0B' },
-  could: { label: 'Could', text: 'text-blue-400', hex: '#4ADE80' },
+  could: { label: 'Could', text: 'text-blue-400', hex: '#60A5FA' },
   wont: { label: "Won't", text: 'text-slate-500', hex: '#64748B' },
 };
 
