@@ -3,6 +3,7 @@ import { apiFetch } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Navigate, Link } from 'react-router-dom';
 import { useState } from 'react';
+import { Button } from '../components/Button';
 
 interface ProjectSummary {
   id: string;
@@ -43,9 +44,9 @@ export function Projects() {
     <div className="min-h-screen bg-slate-950">
       <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-6 py-3">
         <span className="text-lg font-extrabold text-violet-400">megaProduct</span>
-        <button onClick={() => setShowCreate(true)} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500">
+        <Button onClick={() => setShowCreate(true)}>
           + New project
-        </button>
+        </Button>
       </header>
 
       <main className="mx-auto max-w-4xl p-8">
@@ -54,9 +55,9 @@ export function Projects() {
         {projects && projects.length === 0 && !showCreate && (
           <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-slate-700 p-12 text-center">
             <p className="text-lg text-slate-400">No projects yet</p>
-            <button onClick={() => setShowCreate(true)} className="rounded-lg bg-violet-600 px-6 py-3 font-semibold text-white hover:bg-violet-500">
+            <Button size="lg" onClick={() => setShowCreate(true)}>
               Create your first project
-            </button>
+            </Button>
           </div>
         )}
 
@@ -66,10 +67,10 @@ export function Projects() {
             <input value={name} onChange={e => setName(e.target.value)} placeholder="Project name" className="mb-3 w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none" />
             <textarea value={desc} onChange={e => setDesc(e.target.value)} placeholder="Description (optional)" className="mb-4 w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none" rows={2} />
             <div className="flex gap-3">
-              <button onClick={() => createMutation.mutate({ name, description: desc || undefined })} disabled={!name.trim()} className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-50">
+              <Button onClick={() => createMutation.mutate({ name, description: desc || undefined })} disabled={!name.trim()}>
                 Create
-              </button>
-              <button onClick={() => setShowCreate(false)} className="rounded-lg px-4 py-2 text-sm text-slate-400 hover:text-white">Cancel</button>
+              </Button>
+              <Button variant="ghost" onClick={() => setShowCreate(false)}>Cancel</Button>
             </div>
           </div>
         )}

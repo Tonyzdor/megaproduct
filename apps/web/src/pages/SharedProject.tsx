@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { STATUS_CONFIG, PRIORITY_CONFIG } from '@megaproduct/shared';
 import type { RequirementListItem as Requirement, Edge } from '../lib/types';
+import { StatusBadge } from '../components/StatusBadge';
+import { PriorityBadge } from '../components/PriorityBadge';
 
 interface SharedProjectData {
   projectName: string;
@@ -105,34 +106,21 @@ export function SharedProject() {
   }
 
   function ReqRow({ req }: { req: Requirement }) {
-    const status = STATUS_CONFIG[req.status as keyof typeof STATUS_CONFIG] ?? {
-      label: req.status,
-      bg: 'bg-slate-500',
-      text: 'text-white',
-      hex: '#64748B',
-    };
-    const priority = PRIORITY_CONFIG[req.priority as keyof typeof PRIORITY_CONFIG] ?? {
-      label: req.priority,
-      text: 'text-slate-400',
-      hex: '#64748B',
-    };
     const linkCount = edgeCountMap.get(req.id) ?? 0;
 
     return (
       <div className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3">
         {/* Status dot */}
-        <span className={`h-2 w-2 shrink-0 rounded-full ${status.bg}`} />
+        <StatusBadge status={req.status} variant="dot" className="shrink-0" />
 
         {/* Title */}
         <span className="flex-1 text-sm text-slate-200">{req.title}</span>
 
         {/* Priority */}
-        <span className={`text-xs font-medium ${priority.text}`}>{priority.label}</span>
+        <PriorityBadge priority={req.priority} />
 
         {/* Status badge */}
-        <span className={`rounded px-2 py-0.5 text-xs font-medium text-white ${status.bg}`}>
-          {status.label}
-        </span>
+        <StatusBadge status={req.status} />
 
         {/* Links count */}
         {linkCount > 0 && (

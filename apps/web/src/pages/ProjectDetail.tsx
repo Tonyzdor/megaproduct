@@ -12,6 +12,7 @@ import { MilestoneHeader } from '../components/MilestoneHeader';
 import { GraphView, type GraphNode, type GraphEdge } from '../components/GraphView';
 import { ViewToggle } from '../components/ViewToggle';
 import { ExportPanel } from '../components/ExportPanel';
+import { Button } from '../components/Button';
 import type {
   Project,
   Milestone,
@@ -143,12 +144,13 @@ export function ProjectDetail() {
           <h1 className="text-sm font-semibold text-white">{project.name}</h1>
         </div>
         <div className="flex items-center gap-3">
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setExportOpen(true)}
-            className="rounded border border-slate-700 bg-slate-800 px-3 py-1 text-xs text-slate-300 transition hover:border-violet-500 hover:text-white"
           >
             Export
-          </button>
+          </Button>
           <ViewToggle mode={viewMode} onToggle={setViewMode} />
           <span className="text-xs text-slate-500">{user?.email}</span>
           {user?.avatarUrl && (
@@ -158,12 +160,9 @@ export function ProjectDetail() {
               alt=""
             />
           )}
-          <button
-            onClick={logout}
-            className="text-xs text-slate-500 hover:text-white"
-          >
+          <Button variant="ghost" size="sm" onClick={logout}>
             Logout
-          </button>
+          </Button>
         </div>
       </header>
 
