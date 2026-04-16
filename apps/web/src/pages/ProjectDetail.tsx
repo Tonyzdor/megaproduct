@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useParams, Navigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
@@ -6,6 +6,8 @@ import { useAuth } from '../lib/auth';
 import { RequirementList } from '../components/RequirementList';
 import { RequirementDetail } from '../components/RequirementDetail';
 import { MilestoneHeader } from '../components/MilestoneHeader';
+import { GraphView, type GraphNode, type GraphEdge } from '../components/GraphView';
+import { ViewToggle } from '../components/ViewToggle';
 
 /* ---- Types matching API responses ---- */
 
@@ -51,6 +53,7 @@ export function ProjectDetail() {
   const { isAuthenticated, isLoading: authLoading, user, logout } = useAuth();
   const [selectedReqId, setSelectedReqId] = useState<string | null>(null);
   const [milestoneFilter, setMilestoneFilter] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'graph'>('list');
 
   const {
     data: project,
@@ -73,6 +76,38 @@ export function ProjectDetail() {
     queryFn: () => apiFetch<Requirement[]>(`/projects/${id}/requirements`),
     enabled: isAuthenticated && !!id,
   });
+
+  const { data: edgesRaw } = useQuery({
+    queryKey: ['edges', id],
+    queryFn: () => apiFetch<GraphEdge[]>(`/projects/${id}/edges`),
+    enabled: isAuthenticated && !!id && viewMode === 'graph',
+  });
+
+  // Compute graph data from requirements + edges
+  const graphData = useMemo(() => {
+    const reqs = requirements ?? [];
+    const rawEdges = edgesRaw ?? [];
+
+    // Count edges per node
+    const edgeCounts = new Map<string, number>();
+    for (const e of rawEdges) {
+      edgeCounts.set(e.fromReqId, (edgeCounts.get(e.fromReqId) ?? 0) + 1);
+      edgeCounts.set(e.toReqId, (edgeCounts.get(e.toReqId) ?? 0) + 1);
+    }
+
+    const graphNodes: GraphNode[] = reqs.map((r) => ({
+      id: r.id,
+      title: r.title,
+      status: r.status,
+      edgeCount: edgeCounts.get(r.id) ?? 0,
+    }));
+
+    return { nodes: graphNodes, edges: rawEdges };
+  }, [requirements, edgesRaw]);
+
+  const handleGraphSelect = useCallback((nodeId: string | null) => {
+    setSelectedReqId(nodeId);
+  }, []);
 
   if (authLoading) {
     return (
@@ -124,6 +159,7 @@ export function ProjectDetail() {
           <h1 className="text-sm font-semibold text-white">{project.name}</h1>
         </div>
         <div className="flex items-center gap-3">
+          <ViewToggle mode={viewMode} onToggle={setViewMode} />
           <span className="text-xs text-slate-500">{user?.email}</span>
           {user?.avatarUrl && (
             <img
@@ -149,41 +185,46 @@ export function ProjectDetail() {
         onSelectMilestone={setMilestoneFilter}
       />
 
-      {/* Three-panel layout */}
+      {/* Main content area */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Left panel: requirement tree */}
-        <RequirementList
-          requirements={requirements ?? []}
-          projectId={id}
-          selectedId={selectedReqId}
-          onSelect={setSelectedReqId}
-          milestoneFilter={milestoneFilter}
-        />
+        {viewMode === 'list' ? (
+          <>
+            {/* Left panel: requirement tree */}
+            <RequirementList
+              requirements={requirements ?? []}
+              projectId={id}
+              selectedId={selectedReqId}
+              onSelect={setSelectedReqId}
+              milestoneFilter={milestoneFilter}
+            />
 
-        {/* Center panel: requirement detail */}
-        <RequirementDetail
-          requirementId={selectedReqId}
-          projectId={id}
-        />
-
-        {/* Right panel: placeholder for Phase 4 graph */}
-        <div className="flex w-[320px] shrink-0 flex-col border-l border-slate-800 bg-slate-700/20">
-          <div className="border-b border-slate-800 px-4 py-2">
-            <span className="text-sm font-semibold text-slate-400">
-              Graph View
-            </span>
-          </div>
-          <div className="flex flex-1 items-center justify-center">
-            <div className="text-center">
-              <div className="mb-1 text-sm text-slate-500">
-                Graph view &mdash; Phase 4
-              </div>
-              <div className="text-xs text-slate-600">
-                Dependency graph will appear here
-              </div>
+            {/* Center panel: requirement detail */}
+            <RequirementDetail
+              requirementId={selectedReqId}
+              projectId={id}
+            />
+          </>
+        ) : (
+          <>
+            {/* Graph view */}
+            <div className="flex-1">
+              <GraphView
+                nodes={graphData.nodes}
+                edges={graphData.edges}
+                selectedNodeId={selectedReqId}
+                onSelectNode={handleGraphSelect}
+              />
             </div>
-          </div>
-        </div>
+
+            {/* Right panel: selected requirement detail */}
+            <div className="w-[400px] shrink-0 border-l border-slate-800">
+              <RequirementDetail
+                requirementId={selectedReqId}
+                projectId={id}
+              />
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
