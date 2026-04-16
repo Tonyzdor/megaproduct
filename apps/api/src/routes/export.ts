@@ -36,8 +36,8 @@ async function getLockedRequirements(
   const requirements = await app.prisma.requirement.findMany({
     where: {
       projectId,
-      status: 'accepted',
       milestone: { locked: true },
+      status: { in: ['accepted', 'rejected'] },
     },
     include: {
       milestone: { select: { id: true, name: true } },
