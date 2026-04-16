@@ -57,19 +57,17 @@ export async function projectRoutes(app: FastifyInstance) {
   // GET /projects/:id — get project with milestones and requirement summary
   app.get('/projects/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const { project, error } = await getOwnedProject(app, id, req.userId!);
-
-    if (error === 'not_found') return reply.status(404).send({ error: 'Project not found' });
-    if (error === 'forbidden') return reply.status(403).send({ error: 'Forbidden' });
-
-    const full = await app.prisma.project.findUnique({
+    const project = await app.prisma.project.findUnique({
       where: { id },
       include: {
         milestones: { orderBy: { orderIndex: 'asc' } },
         _count: { select: { requirements: true } },
       },
     });
-    return full;
+
+    if (!project) return reply.status(404).send({ error: 'Project not found' });
+    if (project.ownerId !== req.userId) return reply.status(403).send({ error: 'Forbidden' });
+    return project;
   });
 
   // PATCH /projects/:id — update project
