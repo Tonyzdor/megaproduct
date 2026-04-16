@@ -1,16 +1,18 @@
 import { useAuth } from '../lib/auth';
-import { useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { Navigate } from 'react-router-dom';
 
 export function Landing() {
   const { isAuthenticated, isLoading } = useAuth();
-  const navigate = useNavigate();
 
-  useEffect(() => {
-    if (isAuthenticated) navigate('/dashboard');
-  }, [isAuthenticated, navigate]);
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-slate-950 text-slate-500">
+        Loading...
+      </div>
+    );
+  }
 
-  if (isLoading) return <div className="flex h-screen items-center justify-center">Loading...</div>;
+  if (isAuthenticated) return <Navigate to="/projects" replace />;
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-8 p-8">

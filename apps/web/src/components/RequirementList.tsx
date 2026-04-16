@@ -173,7 +173,6 @@ function RequirementItem({
         >
           {requirement.title}
         </div>
-        <div className="mt-0.5 text-xs text-slate-500">0 AC</div>
       </div>
     </button>
   );
