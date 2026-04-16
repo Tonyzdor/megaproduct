@@ -1,30 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { STATUS_CONFIG, PRIORITY_CONFIG } from '@megaproduct/shared';
-
-// --- Types ---
-
-interface MilestoneInfo {
-  id: string;
-  name: string;
-  locked: boolean;
-}
-
-interface Requirement {
-  id: string;
-  title: string;
-  status: string;
-  priority: string;
-  milestoneId: string | null;
-  milestone: MilestoneInfo | null;
-}
-
-interface Edge {
-  id: string;
-  fromReqId: string;
-  toReqId: string;
-  type: string;
-}
+import type { RequirementListItem as Requirement, Edge } from '../lib/types';
 
 interface SharedProjectData {
   projectName: string;

@@ -1,16 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { lockMilestone, unlockMilestone } from '../lib/api';
-
-interface Milestone {
-  id: string;
-  name: string;
-  hardCap: number;
-  locked: boolean;
-  lockedAt: string | null;
-  targetDate: string | null;
-  _count: { requirements: number };
-}
+import type { Milestone } from '../lib/types';
 
 interface MilestoneHeaderProps {
   milestones: Milestone[];
@@ -115,7 +106,7 @@ export function MilestoneHeader({
               <span>{m.name}</span>
               <span className="inline-flex items-center gap-1 rounded-full bg-violet-900/40 px-2 py-0.5 text-xs text-violet-300">
                 {m.locked ? '\uD83D\uDD12' : '\uD83D\uDD13'}{' '}
-                {m._count.requirements} of {m.hardCap} max
+                {m._count?.requirements ?? 0} of {m.hardCap} max
               </span>
             </button>
             <button

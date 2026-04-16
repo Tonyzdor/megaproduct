@@ -12,45 +12,12 @@ import { MilestoneHeader } from '../components/MilestoneHeader';
 import { GraphView, type GraphNode, type GraphEdge } from '../components/GraphView';
 import { ViewToggle } from '../components/ViewToggle';
 import { ExportPanel } from '../components/ExportPanel';
-
-/* ---- Types matching API responses ---- */
-
-interface MilestoneRef {
-  id: string;
-  name: string;
-}
-
-interface Milestone {
-  id: string;
-  name: string;
-  description: string | null;
-  hardCap: number;
-  locked: boolean;
-  lockedAt: string | null;
-  targetDate: string | null;
-  orderIndex: number;
-  _count: { requirements: number };
-}
-
-interface Project {
-  id: string;
-  name: string;
-  description: string | null;
-  milestones: Milestone[];
-  _count: { requirements: number };
-}
-
-interface Requirement {
-  id: string;
-  title: string;
-  status: string;
-  priority: string;
-  milestoneId: string | null;
-  milestone: MilestoneRef | null;
-  updatedAt: string;
-  isLocked?: boolean;
-  lockedAt?: string | null;
-}
+import type {
+  Project,
+  Milestone,
+  MilestoneRef,
+  RequirementListItem as Requirement,
+} from '../lib/types';
 
 /* ---- Page component ---- */
 

@@ -2,21 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import { getStatusStyle, getStatusLabel } from '../lib/status-colors';
-
-interface MilestoneRef {
-  id: string;
-  name: string;
-}
-
-interface Requirement {
-  id: string;
-  title: string;
-  status: string;
-  priority: string;
-  milestoneId: string | null;
-  milestone: MilestoneRef | null;
-  updatedAt: string;
-}
+import type { RequirementListItem as Requirement } from '../lib/types';
 
 interface RequirementListProps {
   requirements: Requirement[];
