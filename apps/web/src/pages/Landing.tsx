@@ -15,7 +15,7 @@ export function Landing() {
   if (isAuthenticated) return <Navigate to="/projects" replace />;
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-8 p-8">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-8 bg-slate-950 p-8">
       <div className="text-center">
         <h1 className="text-5xl font-extrabold tracking-tight text-white">
           Lock the scope.<br />Your AI honors it.
