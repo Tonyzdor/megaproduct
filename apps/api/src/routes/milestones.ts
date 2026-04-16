@@ -1,10 +1,12 @@
 import type { FastifyInstance } from 'fastify';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
 import {
   LOCK_GATE_ALLOWED,
   API_ERROR_CODES,
+  transitionOnLock,
+  transitionOnUnlock,
   type RequirementStatus,
 } from '@megaproduct/shared';
 
@@ -15,20 +17,55 @@ const READY_FOR_LOCK = [
 
 // Postgres Serializable isolation can throw 40001 (Prisma P2034) under contention.
 // Prisma does not auto-retry, so wrap Serializable txns with a small retry loop.
+const MAX_SERIALIZABLE_ATTEMPTS = 3;
+
 async function runSerializable<T>(
   prisma: FastifyInstance['prisma'],
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 1; attempt <= MAX_SERIALIZABLE_ATTEMPTS; attempt++) {
     try {
       return await prisma.$transaction(fn, { isolationLevel: 'Serializable' });
     } catch (e) {
-      const code = (e as { code?: string }).code;
-      if (code === 'P2034' && attempt < 2) continue;
-      throw e;
+      const isRetryable =
+        e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2034';
+      if (!isRetryable || attempt === MAX_SERIALIZABLE_ATTEMPTS) throw e;
     }
   }
-  throw new Error('unreachable');
+  // Unreachable: either a successful return or the final-attempt throw above.
+  throw new Error('runSerializable exhausted retries without throwing');
+}
+
+async function cascadeReqStatus(
+  tx: Prisma.TransactionClient,
+  childIds: string[],
+  params: {
+    targetFn: (current: RequirementStatus) => RequirementStatus;
+    reason: string;
+    userId: string;
+  },
+): Promise<void> {
+  for (const id of childIds) {
+    const current = await tx.requirement.findUnique({ where: { id } });
+    if (!current) continue;
+    const updated = await tx.requirement.update({
+      where: { id },
+      data: { status: params.targetFn(current.status as RequirementStatus) },
+    });
+    const count = await tx.requirementVersion.count({
+      where: { requirementId: id },
+    });
+    await tx.requirementVersion.create({
+      data: {
+        requirementId: id,
+        versionNumber: count + 1,
+        snapshot: JSON.parse(JSON.stringify(updated)),
+        changedBy: 'system',
+        changedById: params.userId,
+        changeReason: params.reason,
+      },
+    });
+  }
 }
 
 // --- Zod schemas ---
@@ -264,31 +301,15 @@ export async function milestoneRoutes(app: FastifyInstance) {
         });
       }
 
-      const reviewChildren = children.filter((c) => c.status === 'review');
-
       const updated = await runSerializable(app.prisma, async (tx) => {
-        for (const child of reviewChildren) {
-          await tx.requirement.update({
-            where: { id: child.id },
-            data: { status: 'accepted' as RequirementStatus },
-          });
-          const count = await tx.requirementVersion.count({
-            where: { requirementId: child.id },
-          });
-          const snapshot = await tx.requirement.findUnique({
-            where: { id: child.id },
-          });
-          await tx.requirementVersion.create({
-            data: {
-              requirementId: child.id,
-              versionNumber: count + 1,
-              snapshot: JSON.parse(JSON.stringify(snapshot)),
-              changedBy: 'system',
-              changedById: req.userId!,
-              changeReason: 'auto: milestone locked',
-            },
-          });
-        }
+        const toTransition = children
+          .filter((c) => c.status === 'review')
+          .map((c) => c.id);
+        await cascadeReqStatus(tx, toTransition, {
+          targetFn: transitionOnLock,
+          reason: 'auto: milestone locked',
+          userId: req.userId!,
+        });
 
         return tx.milestone.update({
           where: { id },
@@ -328,28 +349,15 @@ export async function milestoneRoutes(app: FastifyInstance) {
           select: { id: true },
         });
 
-        for (const child of cascadeChildren) {
-          await tx.requirement.update({
-            where: { id: child.id },
-            data: { status: 'review' as RequirementStatus },
-          });
-          const count = await tx.requirementVersion.count({
-            where: { requirementId: child.id },
-          });
-          const snapshot = await tx.requirement.findUnique({
-            where: { id: child.id },
-          });
-          await tx.requirementVersion.create({
-            data: {
-              requirementId: child.id,
-              versionNumber: count + 1,
-              snapshot: JSON.parse(JSON.stringify(snapshot)),
-              changedBy: 'system',
-              changedById: req.userId!,
-              changeReason: 'auto: milestone unlocked',
-            },
-          });
-        }
+        await cascadeReqStatus(
+          tx,
+          cascadeChildren.map((c) => c.id),
+          {
+            targetFn: transitionOnUnlock,
+            reason: 'auto: milestone unlocked',
+            userId: req.userId!,
+          },
+        );
 
         return tx.milestone.update({
           where: { id },
