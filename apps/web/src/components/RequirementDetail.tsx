@@ -23,6 +23,38 @@ const EDITABLE_STATUSES = REQUIREMENT_STATUSES.filter(
   (s) => s !== 'accepted',
 ) as readonly RequirementStatus[];
 
+// Turn a structured API error body (as thrown by parseLockResponse) into a
+// user-facing message. Mirrors the pattern in MilestoneHeader.tsx so each
+// known error code surfaces its useful details.
+function formatLockError(err: unknown, fallback: string): string {
+  if (!err || typeof err !== 'object') return fallback;
+  const body = err as {
+    error?: string;
+    message?: string;
+    details?: Record<string, unknown>;
+  };
+  const msg = body.message ?? fallback;
+  if (
+    body.error === 'not_lockable_status' &&
+    typeof body.details?.status === 'string'
+  ) {
+    return `${msg} (status: ${body.details.status})`;
+  }
+  if (
+    body.error === 'requirement_locked' &&
+    typeof body.details?.unlockHint === 'string'
+  ) {
+    return `${msg}\n${body.details.unlockHint}`;
+  }
+  if (body.error === 'invalid_status_transition') {
+    const allowed = Array.isArray(body.details?.allowed)
+      ? (body.details.allowed as string[]).join(', ')
+      : '';
+    return allowed ? `${msg}\nAllowed: ${allowed}` : msg;
+  }
+  return msg;
+}
+
 interface EdgeRef {
   id: string;
   title: string;
@@ -104,10 +136,7 @@ export function RequirementDetail({
       setLockError(null);
       invalidate();
     },
-    onError: (err: { message?: string } | Error) =>
-      setLockError(
-        (err as { message?: string }).message ?? 'Lock failed',
-      ),
+    onError: (err) => setLockError(formatLockError(err, 'Lock failed')),
   });
 
   const unlockMutation = useMutation({
@@ -116,10 +145,7 @@ export function RequirementDetail({
       setLockError(null);
       invalidate();
     },
-    onError: (err: { message?: string } | Error) =>
-      setLockError(
-        (err as { message?: string }).message ?? 'Unlock failed',
-      ),
+    onError: (err) => setLockError(formatLockError(err, 'Unlock failed')),
   });
 
   const canLock = (LOCK_GATE_ALLOWED as readonly string[]).includes(
@@ -137,7 +163,10 @@ export function RequirementDetail({
     <div className="flex flex-1 flex-col overflow-y-auto bg-slate-950 p-6">
       {/* Error banner */}
       {lockError && (
-        <div className="mb-2 rounded border border-red-200 bg-red-50 p-2 text-red-800">
+        <div
+          role="alert"
+          className="mb-2 whitespace-pre-wrap rounded border border-red-200 bg-red-50 p-2 text-red-800"
+        >
           {lockError}
         </div>
       )}

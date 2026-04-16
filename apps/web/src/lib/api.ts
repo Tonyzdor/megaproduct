@@ -8,13 +8,26 @@ export async function apiFetch<T>(path: string, opts?: RequestInit): Promise<T> 
   return res.json() as Promise<T>;
 }
 
+async function parseLockResponse(res: Response): Promise<unknown> {
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    body = {
+      error: 'invalid_response',
+      message: `Server returned ${res.status} with non-JSON body`,
+    };
+  }
+  if (!res.ok) throw body;
+  return body;
+}
+
 export async function lockRequirement(projectId: string, reqId: string) {
   const res = await fetch(
     `/api/projects/${projectId}/requirements/${reqId}/lock`,
     { method: 'POST', credentials: 'include' },
   );
-  if (!res.ok) throw await res.json();
-  return res.json();
+  return parseLockResponse(res);
 }
 
 export async function unlockRequirement(projectId: string, reqId: string) {
@@ -22,8 +35,7 @@ export async function unlockRequirement(projectId: string, reqId: string) {
     `/api/projects/${projectId}/requirements/${reqId}/unlock`,
     { method: 'POST', credentials: 'include' },
   );
-  if (!res.ok) throw await res.json();
-  return res.json();
+  return parseLockResponse(res);
 }
 
 export async function lockMilestone(projectId: string, milestoneId: string) {
@@ -31,8 +43,7 @@ export async function lockMilestone(projectId: string, milestoneId: string) {
     `/api/projects/${projectId}/milestones/${milestoneId}/lock`,
     { method: 'POST', credentials: 'include' },
   );
-  if (!res.ok) throw await res.json();
-  return res.json();
+  return parseLockResponse(res);
 }
 
 export async function unlockMilestone(projectId: string, milestoneId: string) {
@@ -40,6 +51,5 @@ export async function unlockMilestone(projectId: string, milestoneId: string) {
     `/api/projects/${projectId}/milestones/${milestoneId}/unlock`,
     { method: 'POST', credentials: 'include' },
   );
-  if (!res.ok) throw await res.json();
-  return res.json();
+  return parseLockResponse(res);
 }

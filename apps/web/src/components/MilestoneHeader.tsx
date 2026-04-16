@@ -77,7 +77,10 @@ export function MilestoneHeader({
   return (
     <div className="border-b border-slate-800 bg-slate-900/50">
       {errorBanner && (
-        <div className="flex items-start justify-between gap-2 border-b border-red-900/40 bg-red-900/30 px-4 py-2 text-sm text-red-200">
+        <div
+          role="alert"
+          className="flex items-start justify-between gap-2 border-b border-red-900/40 bg-red-900/30 px-4 py-2 text-sm text-red-200"
+        >
           <pre className="whitespace-pre-wrap font-sans">{errorBanner}</pre>
           <button
             onClick={() => setErrorBanner(null)}
