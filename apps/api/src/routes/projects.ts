@@ -52,8 +52,8 @@ export async function projectRoutes(app: FastifyInstance) {
       },
     });
 
-    if (!project) return reply.status(404).send({ error: 'Project not found' });
-    if (project.ownerId !== req.userId) return reply.status(403).send({ error: 'Forbidden' });
+    if (!project) return respondWithAuthError(reply, 'not_found');
+    if (project.ownerId !== req.userId) return respondWithAuthError(reply, 'forbidden');
     return project;
   });
 
