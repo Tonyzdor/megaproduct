@@ -8,6 +8,8 @@ import { healthRoutes } from './routes/health.js';
 import { authRoutes } from './routes/auth.js';
 import { projectRoutes } from './routes/projects.js';
 import { requirementRoutes } from './routes/requirements.js';
+import { milestoneRoutes } from './routes/milestones.js';
+import { edgeRoutes } from './routes/edges.js';
 import { env } from './env.js';
 
 export async function buildApp() {
@@ -29,6 +31,8 @@ export async function buildApp() {
   await app.register(authRoutes, { prefix: '/api' });
   await app.register(projectRoutes, { prefix: '/api' });
   await app.register(requirementRoutes, { prefix: '/api' });
+  await app.register(milestoneRoutes, { prefix: '/api' });
+  await app.register(edgeRoutes, { prefix: '/api' });
 
   return app;
 }
