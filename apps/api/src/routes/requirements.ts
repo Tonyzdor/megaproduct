@@ -16,6 +16,7 @@ import {
   assertValidTransition,
 } from '../lib/requirement.js';
 import { respondWithLockError } from '../plugins/lock-guard.js';
+import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
 
 // --- Zod schemas ---
 
@@ -46,23 +47,6 @@ const updateRequirementBody = z.object({
   changeReason: z.string().max(1000).optional(),
 });
 
-// --- Helpers ---
-
-async function getOwnedProject(
-  app: FastifyInstance,
-  projectId: string,
-  userId: string,
-) {
-  const project = await app.prisma.project.findUnique({
-    where: { id: projectId },
-  });
-
-  if (!project) return { project: null, error: 'not_found' as const };
-  if (project.ownerId !== userId)
-    return { project: null, error: 'forbidden' as const };
-  return { project, error: null };
-}
-
 // --- Routes ---
 
 export async function requirementRoutes(app: FastifyInstance) {
@@ -73,12 +57,8 @@ export async function requirementRoutes(app: FastifyInstance) {
     '/projects/:projectId/requirements',
     async (req, reply) => {
       const { projectId } = req.params as { projectId: string };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       const { status, milestoneId, search, priority } = req.query as {
         status?: string;
@@ -114,12 +94,8 @@ export async function requirementRoutes(app: FastifyInstance) {
     '/projects/:projectId/requirements',
     async (req, reply) => {
       const { projectId } = req.params as { projectId: string };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       const body = createRequirementBody.parse(req.body);
 
@@ -162,12 +138,8 @@ export async function requirementRoutes(app: FastifyInstance) {
         projectId: string;
         id: string;
       };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       const requirement = await app.prisma.requirement.findUnique({
         where: { id },
@@ -203,12 +175,8 @@ export async function requirementRoutes(app: FastifyInstance) {
         projectId: string;
         id: string;
       };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       // Verify requirement exists and belongs to this project
       const existingWithMs = await app.prisma.requirement.findUnique({
@@ -282,12 +250,8 @@ export async function requirementRoutes(app: FastifyInstance) {
         projectId: string;
         id: string;
       };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       // Verify requirement exists and belongs to this project
       const existingWithMs = await app.prisma.requirement.findUnique({
@@ -311,9 +275,8 @@ export async function requirementRoutes(app: FastifyInstance) {
   // POST /projects/:projectId/requirements/:id/lock
   app.post('/projects/:projectId/requirements/:id/lock', async (req, reply) => {
     const { projectId, id } = req.params as { projectId: string; id: string };
-    const { error } = await getOwnedProject(app, projectId, req.userId!);
-    if (error === 'not_found') return reply.status(404).send({ error: 'Project not found' });
-    if (error === 'forbidden') return reply.status(403).send({ error: 'Forbidden' });
+    const authz = await getOwnedProject(app, projectId, req.userId!);
+    if (authz.error) return respondWithAuthError(reply, authz.error);
 
     const existing = await app.prisma.requirement.findUnique({
       where: { id }, include: { milestone: true },
@@ -357,9 +320,8 @@ export async function requirementRoutes(app: FastifyInstance) {
   // POST /projects/:projectId/requirements/:id/unlock
   app.post('/projects/:projectId/requirements/:id/unlock', async (req, reply) => {
     const { projectId, id } = req.params as { projectId: string; id: string };
-    const { error } = await getOwnedProject(app, projectId, req.userId!);
-    if (error === 'not_found') return reply.status(404).send({ error: 'Project not found' });
-    if (error === 'forbidden') return reply.status(403).send({ error: 'Forbidden' });
+    const authz = await getOwnedProject(app, projectId, req.userId!);
+    if (authz.error) return respondWithAuthError(reply, authz.error);
 
     const existing = await app.prisma.requirement.findUnique({
       where: { id }, include: { milestone: true },

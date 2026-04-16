@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
 import { env } from '../env.js';
+import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
 
 // --- Zod schemas ---
 
@@ -17,19 +18,6 @@ function generateSlug(): string {
   return randomBytes(6).toString('base64url').slice(0, 8);
 }
 
-async function getOwnedProject(
-  app: FastifyInstance,
-  projectId: string,
-  userId: string,
-) {
-  const project = await app.prisma.project.findUnique({
-    where: { id: projectId },
-  });
-  if (!project) return { project: null, error: 'not_found' as const };
-  if (project.ownerId !== userId) return { project: null, error: 'forbidden' as const };
-  return { project, error: null };
-}
-
 // --- Auth-protected routes: CRUD for guest links ---
 
 export async function guestLinkRoutes(app: FastifyInstance) {
@@ -38,10 +26,8 @@ export async function guestLinkRoutes(app: FastifyInstance) {
   // POST /projects/:projectId/guest-links — create guest link
   app.post('/projects/:projectId/guest-links', async (req, reply) => {
     const { projectId } = req.params as { projectId: string };
-    const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-    if (error === 'not_found') return reply.status(404).send({ error: 'Project not found' });
-    if (error === 'forbidden') return reply.status(403).send({ error: 'Forbidden' });
+    const authz = await getOwnedProject(app, projectId, req.userId!);
+    if (authz.error) return respondWithAuthError(reply, authz.error);
 
     const body = createGuestLinkBody.parse(req.body);
 
@@ -76,10 +62,8 @@ export async function guestLinkRoutes(app: FastifyInstance) {
   // GET /projects/:projectId/guest-links — list all guest links for project
   app.get('/projects/:projectId/guest-links', async (req, reply) => {
     const { projectId } = req.params as { projectId: string };
-    const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-    if (error === 'not_found') return reply.status(404).send({ error: 'Project not found' });
-    if (error === 'forbidden') return reply.status(403).send({ error: 'Forbidden' });
+    const authz = await getOwnedProject(app, projectId, req.userId!);
+    if (authz.error) return respondWithAuthError(reply, authz.error);
 
     const links = await app.prisma.guestLink.findMany({
       where: { projectId },
@@ -95,10 +79,8 @@ export async function guestLinkRoutes(app: FastifyInstance) {
   // DELETE /projects/:projectId/guest-links/:id — revoke guest link
   app.delete('/projects/:projectId/guest-links/:id', async (req, reply) => {
     const { projectId, id } = req.params as { projectId: string; id: string };
-    const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-    if (error === 'not_found') return reply.status(404).send({ error: 'Project not found' });
-    if (error === 'forbidden') return reply.status(403).send({ error: 'Forbidden' });
+    const authz = await getOwnedProject(app, projectId, req.userId!);
+    if (authz.error) return respondWithAuthError(reply, authz.error);
 
     const existing = await app.prisma.guestLink.findUnique({ where: { id } });
     if (!existing || existing.projectId !== projectId) {

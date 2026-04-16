@@ -1,22 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { requireAuth } from '../plugins/auth-guard.js';
-
-// --- Helpers ---
-
-async function getOwnedProject(
-  app: FastifyInstance,
-  projectId: string,
-  userId: string,
-) {
-  const project = await app.prisma.project.findUnique({
-    where: { id: projectId },
-  });
-
-  if (!project) return { project: null, error: 'not_found' as const };
-  if (project.ownerId !== userId)
-    return { project: null, error: 'forbidden' as const };
-  return { project, error: null };
-}
+import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
 
 interface LockedRequirement {
   id: string;
@@ -267,16 +251,9 @@ export async function exportRoutes(app: FastifyInstance) {
     '/projects/:projectId/export/claude-md',
     async (req, reply) => {
       const { projectId } = req.params as { projectId: string };
-      const { project, error } = await getOwnedProject(
-        app,
-        projectId,
-        req.userId!,
-      );
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
+      const project = authz.project;
 
       const requirements = await getLockedRequirements(app, projectId);
       const content = generateClaudeMd(project!.name, requirements);
@@ -290,16 +267,9 @@ export async function exportRoutes(app: FastifyInstance) {
     '/projects/:projectId/export/cursorrules',
     async (req, reply) => {
       const { projectId } = req.params as { projectId: string };
-      const { project, error } = await getOwnedProject(
-        app,
-        projectId,
-        req.userId!,
-      );
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
+      const project = authz.project;
 
       const requirements = await getLockedRequirements(app, projectId);
       const content = generateCursorRules(project!.name, requirements);
@@ -313,16 +283,9 @@ export async function exportRoutes(app: FastifyInstance) {
     '/projects/:projectId/export/agents-md',
     async (req, reply) => {
       const { projectId } = req.params as { projectId: string };
-      const { project, error } = await getOwnedProject(
-        app,
-        projectId,
-        req.userId!,
-      );
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
+      const project = authz.project;
 
       const requirements = await getLockedRequirements(app, projectId);
       const content = generateAgentsMd(project!.name, requirements);
@@ -336,12 +299,8 @@ export async function exportRoutes(app: FastifyInstance) {
     '/projects/:projectId/export/json',
     async (req, reply) => {
       const { projectId } = req.params as { projectId: string };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       const [requirements, edges, milestones] = await Promise.all([
         app.prisma.requirement.findMany({
@@ -374,12 +333,8 @@ export async function exportRoutes(app: FastifyInstance) {
     '/projects/:projectId/export/hook-config',
     async (req, reply) => {
       const { projectId } = req.params as { projectId: string };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       const requirements = await getLockedRequirements(app, projectId);
       const shellScript = generateScopeCheckScript(requirements);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
 import { assertNotLocked } from '../lib/requirement.js';
 import { respondWithLockError } from '../plugins/lock-guard.js';
+import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
 
 // --- Zod schemas ---
 
@@ -21,23 +22,6 @@ const createEdgeBody = z.object({
   type: edgeTypeEnum,
   description: z.string().max(2000).optional(),
 });
-
-// --- Helpers ---
-
-async function getOwnedProject(
-  app: FastifyInstance,
-  projectId: string,
-  userId: string,
-) {
-  const project = await app.prisma.project.findUnique({
-    where: { id: projectId },
-  });
-
-  if (!project) return { project: null, error: 'not_found' as const };
-  if (project.ownerId !== userId)
-    return { project: null, error: 'forbidden' as const };
-  return { project, error: null };
-}
 
 /**
  * Cycle detection for depends_on edges.
@@ -93,12 +77,8 @@ export async function edgeRoutes(app: FastifyInstance) {
     '/projects/:projectId/edges',
     async (req, reply) => {
       const { projectId } = req.params as { projectId: string };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       const edges = await app.prisma.edge.findMany({
         where: { projectId },
@@ -118,12 +98,8 @@ export async function edgeRoutes(app: FastifyInstance) {
     '/projects/:projectId/edges',
     async (req, reply) => {
       const { projectId } = req.params as { projectId: string };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       const body = createEdgeBody.parse(req.body);
 
@@ -193,12 +169,8 @@ export async function edgeRoutes(app: FastifyInstance) {
         projectId: string;
         id: string;
       };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       // Verify edge exists and belongs to this project
       const existing = await app.prisma.edge.findUnique({

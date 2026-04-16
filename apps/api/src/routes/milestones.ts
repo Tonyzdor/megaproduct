@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
+import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
 import {
   LOCK_GATE_ALLOWED,
   API_ERROR_CODES,
@@ -85,23 +86,6 @@ const updateMilestoneBody = z.object({
   orderIndex: z.number().int().optional(),
 });
 
-// --- Helpers ---
-
-async function getOwnedProject(
-  app: FastifyInstance,
-  projectId: string,
-  userId: string,
-) {
-  const project = await app.prisma.project.findUnique({
-    where: { id: projectId },
-  });
-
-  if (!project) return { project: null, error: 'not_found' as const };
-  if (project.ownerId !== userId)
-    return { project: null, error: 'forbidden' as const };
-  return { project, error: null };
-}
-
 // --- Routes ---
 
 export async function milestoneRoutes(app: FastifyInstance) {
@@ -112,12 +96,8 @@ export async function milestoneRoutes(app: FastifyInstance) {
     '/projects/:projectId/milestones',
     async (req, reply) => {
       const { projectId } = req.params as { projectId: string };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       const milestones = await app.prisma.milestone.findMany({
         where: { projectId },
@@ -134,12 +114,8 @@ export async function milestoneRoutes(app: FastifyInstance) {
     '/projects/:projectId/milestones',
     async (req, reply) => {
       const { projectId } = req.params as { projectId: string };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       const body = createMilestoneBody.parse(req.body);
 
@@ -167,12 +143,8 @@ export async function milestoneRoutes(app: FastifyInstance) {
         projectId: string;
         id: string;
       };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       // Verify milestone exists and belongs to this project
       const existing = await app.prisma.milestone.findUnique({
@@ -222,12 +194,8 @@ export async function milestoneRoutes(app: FastifyInstance) {
         projectId: string;
         id: string;
       };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       // Verify milestone exists and belongs to this project
       const existing = await app.prisma.milestone.findUnique({
@@ -257,12 +225,8 @@ export async function milestoneRoutes(app: FastifyInstance) {
         projectId: string;
         id: string;
       };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       // Verify milestone exists and belongs to this project
       const existing = await app.prisma.milestone.findUnique({
@@ -329,12 +293,8 @@ export async function milestoneRoutes(app: FastifyInstance) {
         projectId: string;
         id: string;
       };
-      const { error } = await getOwnedProject(app, projectId, req.userId!);
-
-      if (error === 'not_found')
-        return reply.status(404).send({ error: 'Project not found' });
-      if (error === 'forbidden')
-        return reply.status(403).send({ error: 'Forbidden' });
+      const authz = await getOwnedProject(app, projectId, req.userId!);
+      if (authz.error) return respondWithAuthError(reply, authz.error);
 
       // Verify milestone exists and belongs to this project
       const existing = await app.prisma.milestone.findUnique({
