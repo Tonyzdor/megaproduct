@@ -256,7 +256,7 @@ export async function exportRoutes(app: FastifyInstance) {
       const project = authz.project;
 
       const requirements = await getLockedRequirements(app, projectId);
-      const content = generateClaudeMd(project!.name, requirements);
+      const content = generateClaudeMd(project.name, requirements);
 
       return { content, filename: 'CLAUDE.md' };
     },
@@ -272,7 +272,7 @@ export async function exportRoutes(app: FastifyInstance) {
       const project = authz.project;
 
       const requirements = await getLockedRequirements(app, projectId);
-      const content = generateCursorRules(project!.name, requirements);
+      const content = generateCursorRules(project.name, requirements);
 
       return { content, filename: '.cursorrules' };
     },
@@ -288,7 +288,7 @@ export async function exportRoutes(app: FastifyInstance) {
       const project = authz.project;
 
       const requirements = await getLockedRequirements(app, projectId);
-      const content = generateAgentsMd(project!.name, requirements);
+      const content = generateAgentsMd(project.name, requirements);
 
       return { content, filename: 'AGENTS.md' };
     },

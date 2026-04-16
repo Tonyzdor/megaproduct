@@ -44,6 +44,8 @@ export async function projectRoutes(app: FastifyInstance) {
   // GET /projects/:id — get project with milestones and requirement summary
   app.get('/projects/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
+    // Inline auth: needs findUnique with includes (milestones + _count);
+    // uses respondWithAuthError for consistent error shape.
     const project = await app.prisma.project.findUnique({
       where: { id },
       include: {
