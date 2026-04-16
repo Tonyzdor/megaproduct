@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '../lib/api';
 
 interface ExportPanelProps {
@@ -15,6 +15,18 @@ interface ExportResult {
 interface HookConfigResult {
   config: object;
   shellScript: string;
+}
+
+type ViewScope = 'locked_only' | 'all_with_status';
+
+interface GuestLink {
+  id: string;
+  slug: string;
+  viewScope: string;
+  expiresAt: string | null;
+  viewCount: number;
+  createdAt: string;
+  url: string;
 }
 
 type ExportFormat = 'claude-md' | 'cursorrules' | 'agents-md' | 'json';
@@ -53,8 +65,32 @@ function downloadBlob(content: string, filename: string) {
 export function ExportPanel({ projectId, open, onClose }: ExportPanelProps) {
   const [loading, setLoading] = useState<string | null>(null);
   const [hookConfig, setHookConfig] = useState<HookConfigResult | null>(null);
-  const [copied, setCopied] = useState<'config' | 'script' | null>(null);
+  const [copied, setCopied] = useState<'config' | 'script' | string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Guest link state
+  const [guestLinks, setGuestLinks] = useState<GuestLink[]>([]);
+  const [guestLinksLoading, setGuestLinksLoading] = useState(false);
+  const [guestScope, setGuestScope] = useState<ViewScope>('locked_only');
+  const [guestExpiresAt, setGuestExpiresAt] = useState('');
+
+  const loadGuestLinks = useCallback(async () => {
+    setGuestLinksLoading(true);
+    try {
+      const links = await apiFetch<GuestLink[]>(`/projects/${projectId}/guest-links`);
+      setGuestLinks(links);
+    } catch {
+      // silent — error is non-critical
+    } finally {
+      setGuestLinksLoading(false);
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    if (open) {
+      void loadGuestLinks();
+    }
+  }, [open, loadGuestLinks]);
 
   if (!open) return null;
 
@@ -102,6 +138,57 @@ export function ExportPanel({ projectId, open, onClose }: ExportPanelProps) {
       document.execCommand('copy');
       document.body.removeChild(textarea);
       setCopied(type);
+      setTimeout(() => setCopied(null), 2000);
+    }
+  }
+
+  async function handleGenerateGuestLink() {
+    setLoading('guest-link');
+    setError(null);
+    try {
+      const body: { viewScope: ViewScope; expiresAt?: string } = {
+        viewScope: guestScope,
+      };
+      if (guestExpiresAt) body.expiresAt = new Date(guestExpiresAt).toISOString();
+
+      await apiFetch<GuestLink>(`/projects/${projectId}/guest-links`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      setGuestExpiresAt('');
+      await loadGuestLinks();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to generate guest link');
+    } finally {
+      setLoading(null);
+    }
+  }
+
+  async function handleRevokeGuestLink(id: string) {
+    try {
+      await apiFetch(`/projects/${projectId}/guest-links/${id}`, {
+        method: 'DELETE',
+      });
+      setGuestLinks((prev) => prev.filter((l) => l.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to revoke guest link');
+    }
+  }
+
+  async function copyUrl(url: string, id: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(`url-${id}`);
+      setTimeout(() => setCopied(null), 2000);
+    } catch {
+      // fallback
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setCopied(`url-${id}`);
       setTimeout(() => setCopied(null), 2000);
     }
   }
@@ -246,6 +333,96 @@ export function ExportPanel({ projectId, open, onClose }: ExportPanelProps) {
                   Regenerate
                 </button>
               </div>
+            )}
+          </div>
+
+          {/* Guest Link section */}
+          <div className="space-y-3 border-t border-slate-700 pt-4">
+            <h3 className="text-sm font-medium text-slate-400 uppercase tracking-wide">
+              Guest Links
+            </h3>
+            <p className="text-xs text-slate-500">
+              Share a read-only view with stakeholders. No login required.
+            </p>
+
+            {/* Generate form */}
+            <div className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 space-y-3">
+              <div className="space-y-1">
+                <label className="text-xs text-slate-400">Scope</label>
+                <select
+                  value={guestScope}
+                  onChange={(e) => setGuestScope(e.target.value as ViewScope)}
+                  className="w-full rounded border border-slate-600 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500"
+                >
+                  <option value="locked_only">Locked milestones only (accepted reqs)</option>
+                  <option value="all_with_status">All requirements with status</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs text-slate-400">Expires at (optional)</label>
+                <input
+                  type="datetime-local"
+                  value={guestExpiresAt}
+                  onChange={(e) => setGuestExpiresAt(e.target.value)}
+                  className="w-full rounded border border-slate-600 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500"
+                />
+              </div>
+
+              <button
+                onClick={handleGenerateGuestLink}
+                disabled={loading !== null}
+                className="w-full rounded-lg border border-violet-600 bg-violet-700 px-4 py-2 text-xs font-medium text-white transition hover:bg-violet-600 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading === 'guest-link' ? 'Generating...' : 'Generate Guest Link'}
+              </button>
+            </div>
+
+            {/* Existing links */}
+            {guestLinksLoading ? (
+              <p className="text-xs text-slate-500">Loading links...</p>
+            ) : guestLinks.length > 0 ? (
+              <div className="space-y-2">
+                {guestLinks.map((link) => (
+                  <div
+                    key={link.id}
+                    className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2.5 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs text-slate-300 font-mono">{link.url}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => void copyUrl(link.url, link.id)}
+                          className="text-xs text-violet-400 hover:text-violet-300 shrink-0"
+                        >
+                          {copied === `url-${link.id}` ? 'Copied!' : 'Copy'}
+                        </button>
+                        <button
+                          onClick={() => void handleRevokeGuestLink(link.id)}
+                          className="text-xs text-red-400 hover:text-red-300 shrink-0"
+                        >
+                          Revoke
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-slate-500">
+                      <span className="capitalize">{link.viewScope.replace('_', ' ')}</span>
+                      <span>&middot;</span>
+                      <span>{link.viewCount} view{link.viewCount !== 1 ? 's' : ''}</span>
+                      {link.expiresAt && (
+                        <>
+                          <span>&middot;</span>
+                          <span>
+                            Expires {new Date(link.expiresAt).toLocaleDateString()}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">No guest links yet.</p>
             )}
           </div>
         </div>

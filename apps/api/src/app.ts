@@ -11,6 +11,7 @@ import { requirementRoutes } from './routes/requirements.js';
 import { milestoneRoutes } from './routes/milestones.js';
 import { edgeRoutes } from './routes/edges.js';
 import { exportRoutes } from './routes/export.js';
+import { guestLinkRoutes, sharedRoutes } from './routes/guest-links.js';
 import { env } from './env.js';
 
 export async function buildApp() {
@@ -35,6 +36,8 @@ export async function buildApp() {
   await app.register(milestoneRoutes, { prefix: '/api' });
   await app.register(edgeRoutes, { prefix: '/api' });
   await app.register(exportRoutes, { prefix: '/api' });
+  await app.register(guestLinkRoutes, { prefix: '/api' });
+  await app.register(sharedRoutes, { prefix: '/api' });
 
   return app;
 }
