@@ -11,6 +11,8 @@ import {
 import {
   computeIsLocked,
   NotLockableStatusError,
+  assertNotLocked,
+  assertValidTransition,
 } from '../lib/requirement.js';
 import { respondWithLockError } from '../plugins/lock-guard.js';
 
@@ -104,12 +106,12 @@ export async function requirementRoutes(app: FastifyInstance) {
         include: {
           edgesFrom: { include: { toReq: { select: { id: true, title: true } } } },
           edgesTo: { include: { fromReq: { select: { id: true, title: true } } } },
-          milestone: { select: { id: true, name: true } },
+          milestone: { select: { id: true, name: true, locked: true } },
         },
         orderBy: { updatedAt: 'desc' },
       });
 
-      return requirements;
+      return requirements.map((r) => ({ ...r, isLocked: computeIsLocked(r) }));
     },
   );
 
@@ -195,7 +197,7 @@ export async function requirementRoutes(app: FastifyInstance) {
       if (requirement.projectId !== projectId)
         return reply.status(404).send({ error: 'Requirement not found' });
 
-      return requirement;
+      return { ...requirement, isLocked: computeIsLocked(requirement) };
     },
   );
 
@@ -221,7 +223,23 @@ export async function requirementRoutes(app: FastifyInstance) {
       if (!existing || existing.projectId !== projectId)
         return reply.status(404).send({ error: 'Requirement not found' });
 
+      const existingWithMs = await app.prisma.requirement.findUnique({
+        where: { id }, include: { milestone: true },
+      });
+      if (!existingWithMs) return reply.status(404).send({ error: 'Requirement not found' });
+
       const body = updateRequirementBody.parse(req.body);
+
+      try {
+        assertNotLocked(existingWithMs, { allowArchiveOnly: true, body: body as Record<string, unknown> });
+        if (body.status !== undefined && body.status !== existingWithMs.status) {
+          assertValidTransition(existingWithMs.status as RequirementStatus, body.status);
+        }
+      } catch (e) {
+        if (respondWithLockError(reply, e)) return;
+        throw e;
+      }
+
       const { changeReason, ...updateFields } = body;
 
       // Build update data, only including provided fields
@@ -288,6 +306,16 @@ export async function requirementRoutes(app: FastifyInstance) {
       });
       if (!existing || existing.projectId !== projectId)
         return reply.status(404).send({ error: 'Requirement not found' });
+
+      const existingWithMs = await app.prisma.requirement.findUnique({
+        where: { id }, include: { milestone: true },
+      });
+      try {
+        assertNotLocked(existingWithMs!);
+      } catch (e) {
+        if (respondWithLockError(reply, e)) return;
+        throw e;
+      }
 
       await app.prisma.requirement.delete({ where: { id } });
       return { ok: true };

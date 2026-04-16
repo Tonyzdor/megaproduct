@@ -2,7 +2,9 @@ import type { Requirement, Milestone } from '@prisma/client';
 import type { RequirementStatus } from '@megaproduct/shared';
 import { isValidTransition as sharedIsValidTransition } from '@megaproduct/shared';
 
-export type ReqWithMilestone = Requirement & { milestone?: Milestone | null };
+export type ReqWithMilestone = Requirement & {
+  milestone?: Pick<Milestone, 'id' | 'name' | 'locked'> | Milestone | null;
+};
 
 export function computeIsLocked(req: ReqWithMilestone): boolean {
   return req.lockedAt != null || req.milestone?.locked === true;

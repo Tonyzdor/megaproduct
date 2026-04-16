@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
+import { assertNotLocked } from '../lib/requirement.js';
+import { respondWithLockError } from '../plugins/lock-guard.js';
 
 // --- Zod schemas ---
 
@@ -161,6 +163,20 @@ export async function edgeRoutes(app: FastifyInstance) {
         }
       }
 
+      const fromReqFull = await app.prisma.requirement.findUnique({
+        where: { id: body.fromReqId }, include: { milestone: true },
+      });
+      const toReqFull = await app.prisma.requirement.findUnique({
+        where: { id: body.toReqId }, include: { milestone: true },
+      });
+      try {
+        if (fromReqFull) assertNotLocked(fromReqFull);
+        if (toReqFull) assertNotLocked(toReqFull);
+      } catch (e) {
+        if (respondWithLockError(reply, e)) return;
+        throw e;
+      }
+
       const edge = await app.prisma.edge.create({
         data: {
           projectId,
@@ -196,6 +212,20 @@ export async function edgeRoutes(app: FastifyInstance) {
       });
       if (!existing || existing.projectId !== projectId)
         return reply.status(404).send({ error: 'Edge not found' });
+
+      const fromReq = await app.prisma.requirement.findUnique({
+        where: { id: existing.fromReqId }, include: { milestone: true },
+      });
+      const toReq = await app.prisma.requirement.findUnique({
+        where: { id: existing.toReqId }, include: { milestone: true },
+      });
+      try {
+        if (fromReq) assertNotLocked(fromReq);
+        if (toReq) assertNotLocked(toReq);
+      } catch (e) {
+        if (respondWithLockError(reply, e)) return;
+        throw e;
+      }
 
       await app.prisma.edge.delete({ where: { id } });
       return { ok: true };
