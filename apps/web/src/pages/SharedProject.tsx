@@ -116,7 +116,7 @@ export function SharedProject() {
 
   // Progress
   const total = requirements.length;
-  const done = requirements.filter((r) => r.status === 'completed').length;
+  const done = requirements.filter((r) => r.status === 'accepted').length;
   const progressPct = total > 0 ? Math.round((done / total) * 100) : 0;
 
   // Group by milestone

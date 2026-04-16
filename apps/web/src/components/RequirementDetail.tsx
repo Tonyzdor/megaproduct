@@ -2,14 +2,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import {
-  STATUS_COLORS,
-  STATUS_LABELS,
+  getStatusStyle,
+  getStatusLabel,
   PRIORITY_COLORS,
   PRIORITY_LABELS,
 } from '../lib/status-colors';
 
 // The actual status values the API accepts for PATCH
-const EDITABLE_STATUSES = ['draft', 'active', 'completed', 'archived'] as const;
+const EDITABLE_STATUSES = ['draft', 'active', 'accepted', 'archived'] as const;
 
 interface EdgeRef {
   id: string;
@@ -374,8 +374,8 @@ function StatusBadge({
   onChangeStatus: (s: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const color = STATUS_COLORS[status] ?? '#64748B';
-  const label = STATUS_LABELS[status] ?? status;
+  const color = getStatusStyle(status);
+  const label = getStatusLabel(status);
 
   return (
     <div className="relative">
@@ -404,10 +404,10 @@ function StatusBadge({
               <span
                 className="h-2 w-2 rounded-full"
                 style={{
-                  backgroundColor: STATUS_COLORS[s] ?? '#64748B',
+                  backgroundColor: getStatusStyle(s),
                 }}
               />
-              {STATUS_LABELS[s] ?? s}
+              {getStatusLabel(s)}
             </button>
           ))}
         </div>

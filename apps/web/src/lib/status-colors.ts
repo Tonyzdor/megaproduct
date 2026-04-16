@@ -1,40 +1,40 @@
-export const STATUS_COLORS: Record<string, string> = {
-  draft: '#64748B',
-  pending: '#F59E0B',
-  accepted: '#4ADE80',
-  in_progress: '#A78BFA',
-  active: '#A78BFA',
-  review: '#818CF8',
-  done: '#4ADE80',
-  completed: '#4ADE80',
-  blocked: '#F87171',
-  client_decision: '#FB923C',
-  disputed: '#F87171',
-  deferred: '#94A3B8',
-  deprecated: '#475569',
-  rejected: '#475569',
-  archived: '#475569',
-  proposed_by_ai: '#C4B5FD',
-};
+import type { RequirementStatus } from '@megaproduct/shared';
+import { REQUIREMENT_STATUSES } from '@megaproduct/shared';
 
-export const STATUS_LABELS: Record<string, string> = {
+export { REQUIREMENT_STATUSES };
+export type { RequirementStatus };
+
+export const STATUS_LABELS: Record<RequirementStatus, string> = {
   draft: 'Draft',
-  pending: 'Pending',
-  accepted: 'Accepted',
-  in_progress: 'In Progress',
   active: 'Active',
-  review: 'Review',
-  done: 'Done',
-  completed: 'Completed',
-  blocked: 'Blocked',
-  client_decision: 'Client Decision',
-  disputed: 'Disputed',
-  deferred: 'Deferred',
-  deprecated: 'Deprecated',
+  in_progress: 'In Progress',
+  review: 'In Review',
+  accepted: 'Accepted',
   rejected: 'Rejected',
   archived: 'Archived',
-  proposed_by_ai: 'AI Proposed',
 };
+
+// Hex colors consumed as strings by Cytoscape (GraphView) and inline styles
+// in RequirementDetail / RequirementList. Kept as Record<RequirementStatus, string>
+// rather than the {bg,text,border} Tailwind-class shape so GraphView continues
+// to pass a single color to Cytoscape's data.color without a parallel map.
+export const STATUS_COLORS: Record<RequirementStatus, string> = {
+  draft: '#64748B',
+  active: '#A78BFA',
+  in_progress: '#F59E0B',
+  review: '#818CF8',
+  accepted: '#4ADE80',
+  rejected: '#F87171',
+  archived: '#475569',
+};
+
+export function getStatusStyle(status: string): string {
+  return STATUS_COLORS[status as RequirementStatus] ?? STATUS_COLORS.draft;
+}
+
+export function getStatusLabel(status: string): string {
+  return STATUS_LABELS[status as RequirementStatus] ?? status;
+}
 
 export const PRIORITY_COLORS: Record<string, string> = {
   must: '#F87171',

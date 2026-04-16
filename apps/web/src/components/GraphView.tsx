@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import cytoscape, { type Core } from 'cytoscape';
-import { STATUS_COLORS } from '../lib/status-colors';
+import { getStatusStyle } from '../lib/status-colors';
 
 interface GraphNode {
   id: string;
@@ -43,7 +43,7 @@ export function GraphView({ nodes, edges, selectedNodeId, onSelectNode }: GraphV
             label: n.title,
             status: n.status,
             weight: Math.max(20, 16 + n.edgeCount * 6),
-            color: STATUS_COLORS[n.status] || '#64748B',
+            color: getStatusStyle(n.status),
           },
         })),
         ...edges.map((e) => ({

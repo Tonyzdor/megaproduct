@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
-import { STATUS_COLORS, STATUS_LABELS } from '../lib/status-colors';
+import { getStatusStyle, getStatusLabel } from '../lib/status-colors';
 
 interface MilestoneRef {
   id: string;
@@ -162,8 +162,8 @@ function RequirementItem({
   isSelected: boolean;
   onSelect: (id: string) => void;
 }) {
-  const color = STATUS_COLORS[requirement.status] ?? '#64748B';
-  const label = STATUS_LABELS[requirement.status] ?? requirement.status;
+  const color = getStatusStyle(requirement.status);
+  const label = getStatusLabel(requirement.status);
 
   return (
     <button
