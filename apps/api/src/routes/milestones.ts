@@ -247,6 +247,7 @@ export async function milestoneRoutes(app: FastifyInstance) {
           message: 'Milestone has requirements not ready to lock.',
           details: {
             unreadyIds: unready.map((c) => c.id),
+            unreadyStatuses: [...new Set(unready.map((c) => c.status))],
             unready: unready.map((c) => ({ id: c.id, title: c.title, status: c.status })),
           },
         });

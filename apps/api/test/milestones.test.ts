@@ -59,6 +59,7 @@ describe('Milestone Lock Semantics', () => {
       expect(res.statusCode).toBe(400);
       expect(res.json().error).toBe('milestone_has_unready_requirements');
       expect(res.json().details?.unreadyIds).toHaveLength(1);
+      expect(res.json().details?.unreadyStatuses).toEqual(['draft']);
     });
 
     it.each(['active', 'in_progress'])('returns 400 with %s req', async (status) => {
