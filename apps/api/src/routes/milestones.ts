@@ -2,7 +2,6 @@ import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
-import { respondWithLockError } from '../plugins/lock-guard.js';
 import { MilestoneLockedError } from '../lib/requirement.js';
 import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
 import { runSerializable } from '../lib/serializable.js';
