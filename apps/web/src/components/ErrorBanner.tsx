@@ -28,12 +28,12 @@ export function ErrorBanner({ kind, message, action, onDismiss }: ErrorBannerPro
       aria-live={kind === 'error' ? 'assertive' : 'polite'}
       className={`flex items-start gap-3 rounded-md border ${s.border} ${s.bg} px-3 py-2 text-sm ${s.text}`}
     >
-      <span aria-hidden className="mt-0.5 text-xs font-bold">{s.icon}</span>
+      <span aria-hidden="true" className="mt-0.5 shrink-0 text-xs font-bold">{s.icon}</span>
       <div className="flex-1">{message}</div>
       {action && (
         <button
           onClick={action.onClick}
-          className="rounded border border-current px-2 py-0.5 text-xs font-medium transition hover:bg-white/5"
+          className="shrink-0 rounded border border-current px-2 py-0.5 text-xs font-medium transition hover:bg-white/5"
         >
           {action.label}
         </button>
@@ -42,7 +42,7 @@ export function ErrorBanner({ kind, message, action, onDismiss }: ErrorBannerPro
         <button
           onClick={onDismiss}
           aria-label="Dismiss"
-          className="text-current/60 hover:text-current"
+          className="shrink-0 text-current/60 hover:text-current"
         >
           ✕
         </button>
