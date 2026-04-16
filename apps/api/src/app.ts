@@ -4,6 +4,7 @@ import cookie from '@fastify/cookie';
 import jwt from '@fastify/jwt';
 import { ZodError } from 'zod';
 import prismaPlugin from './plugins/prisma.js';
+import { respondWithLockError } from './plugins/lock-guard.js';
 import { healthRoutes } from './routes/health.js';
 import { authRoutes } from './routes/auth.js';
 import { projectRoutes } from './routes/projects.js';
@@ -22,6 +23,7 @@ export async function buildApp() {
       reply.status(400).send({ error: 'Validation error', issues: error.issues });
       return;
     }
+    if (respondWithLockError(reply, error)) return;
     reply.status(error.statusCode ?? 500).send({ error: error.message });
   });
 

@@ -1,6 +1,7 @@
 import type { FastifyReply } from 'fastify';
 import {
   RequirementLockedError,
+  MilestoneLockedError,
   NotLockableStatusError,
   InvalidTransitionError,
 } from '../lib/requirement.js';
@@ -9,6 +10,14 @@ export function respondWithLockError(
   reply: FastifyReply,
   err: unknown,
 ): boolean {
+  if (err instanceof MilestoneLockedError) {
+    reply.status(409).send({
+      error: 'milestone_locked',
+      message: 'Cannot delete a locked milestone. Unlock it first.',
+      details: { milestoneId: err.milestoneId },
+    });
+    return true;
+  }
   if (err instanceof RequirementLockedError) {
     reply.status(409).send({
       error: 'requirement_locked',

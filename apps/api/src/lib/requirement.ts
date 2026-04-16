@@ -33,6 +33,14 @@ export class NotLockableStatusError extends Error {
   }
 }
 
+export class MilestoneLockedError extends Error {
+  code = 'milestone_locked' as const;
+  constructor(public milestoneId: string) {
+    super(`Milestone ${milestoneId} is locked`);
+    this.name = 'MilestoneLockedError';
+  }
+}
+
 export class InvalidTransitionError extends Error {
   code = 'invalid_status_transition' as const;
   constructor(

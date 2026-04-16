@@ -2,6 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
+import { respondWithLockError } from '../plugins/lock-guard.js';
+import { MilestoneLockedError } from '../lib/requirement.js';
 import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
 import { runSerializable } from '../lib/serializable.js';
 import { writeRequirementVersion } from '../lib/versions.js';
@@ -182,11 +184,7 @@ export async function milestoneRoutes(app: FastifyInstance) {
         return reply.status(404).send({ error: 'Milestone not found' });
 
       if (existing.locked) {
-        return reply.status(409).send({
-          error: API_ERROR_CODES.MILESTONE_LOCKED,
-          message: 'Cannot delete a locked milestone. Unlock it first.',
-          details: { milestoneId: id },
-        });
+        throw new MilestoneLockedError(id);
       }
 
       await app.prisma.milestone.delete({ where: { id } });
