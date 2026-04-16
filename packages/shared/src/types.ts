@@ -1,4 +1,6 @@
-export type RequirementStatus = 'draft' | 'pending' | 'accepted' | 'in_progress' | 'review' | 'done' | 'blocked' | 'client_decision' | 'disputed' | 'deferred' | 'deprecated' | 'rejected' | 'proposed_by_ai';
+export type { RequirementStatus } from './status.js';
+export * from './status.js';
+export * from './errors.js';
 
 export type RequirementType = 'user_story' | 'functional' | 'acceptance_criterion' | 'constraint' | 'decision';
 
@@ -12,7 +14,7 @@ export interface Requirement {
   title: string;
   description: string | null;
   type: RequirementType;
-  status: RequirementStatus;
+  status: import('./status.js').RequirementStatus;
   priority: Priority;
   ownerId: string | null;
   confidence: 'low' | 'medium' | 'high' | null;
@@ -23,6 +25,7 @@ export interface Requirement {
   createdAt: string;
   updatedAt: string;
   lockedAt: string | null;
+  isLocked?: boolean;
 }
 
 export interface Project {
