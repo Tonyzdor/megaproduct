@@ -2,7 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
 import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
-import { parseParams, respondValidationError } from '../lib/validate.js';
+import {
+  parseParams,
+  respondValidationError,
+  projectIdParam,
+} from '../lib/validate.js';
 
 interface LockedRequirement {
   id: string;
@@ -252,7 +256,7 @@ export async function exportRoutes(app: FastifyInstance) {
   app.get(
     '/projects/:projectId/export/claude-md',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1) }));
+      const parsedParams = parseParams(req, projectIdParam);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -270,7 +274,7 @@ export async function exportRoutes(app: FastifyInstance) {
   app.get(
     '/projects/:projectId/export/cursorrules',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1) }));
+      const parsedParams = parseParams(req, projectIdParam);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -288,7 +292,7 @@ export async function exportRoutes(app: FastifyInstance) {
   app.get(
     '/projects/:projectId/export/agents-md',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1) }));
+      const parsedParams = parseParams(req, projectIdParam);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -306,7 +310,7 @@ export async function exportRoutes(app: FastifyInstance) {
   app.get(
     '/projects/:projectId/export/json',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1) }));
+      const parsedParams = parseParams(req, projectIdParam);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -342,7 +346,7 @@ export async function exportRoutes(app: FastifyInstance) {
   app.get(
     '/projects/:projectId/export/hook-config',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1) }));
+      const parsedParams = parseParams(req, projectIdParam);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);

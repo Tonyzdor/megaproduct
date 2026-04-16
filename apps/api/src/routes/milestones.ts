@@ -3,7 +3,12 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
 import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
-import { parseParams, respondValidationError } from '../lib/validate.js';
+import {
+  parseParams,
+  respondValidationError,
+  projectIdParam,
+  projectIdAndIdParams,
+} from '../lib/validate.js';
 import {
   LOCK_GATE_ALLOWED,
   API_ERROR_CODES,
@@ -96,7 +101,7 @@ export async function milestoneRoutes(app: FastifyInstance) {
   app.get(
     '/projects/:projectId/milestones',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1) }));
+      const parsedParams = parseParams(req, projectIdParam);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -116,7 +121,7 @@ export async function milestoneRoutes(app: FastifyInstance) {
   app.post(
     '/projects/:projectId/milestones',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1) }));
+      const parsedParams = parseParams(req, projectIdParam);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -144,10 +149,7 @@ export async function milestoneRoutes(app: FastifyInstance) {
   app.patch(
     '/projects/:projectId/milestones/:id',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({
-        projectId: z.string().min(1),
-        id: z.string().min(1),
-      }));
+      const parsedParams = parseParams(req, projectIdAndIdParams);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId, id } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -197,10 +199,7 @@ export async function milestoneRoutes(app: FastifyInstance) {
   app.delete(
     '/projects/:projectId/milestones/:id',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({
-        projectId: z.string().min(1),
-        id: z.string().min(1),
-      }));
+      const parsedParams = parseParams(req, projectIdAndIdParams);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId, id } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -230,10 +229,7 @@ export async function milestoneRoutes(app: FastifyInstance) {
   app.post(
     '/projects/:projectId/milestones/:id/lock',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({
-        projectId: z.string().min(1),
-        id: z.string().min(1),
-      }));
+      const parsedParams = parseParams(req, projectIdAndIdParams);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId, id } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -300,10 +296,7 @@ export async function milestoneRoutes(app: FastifyInstance) {
   app.post(
     '/projects/:projectId/milestones/:id/unlock',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({
-        projectId: z.string().min(1),
-        id: z.string().min(1),
-      }));
+      const parsedParams = parseParams(req, projectIdAndIdParams);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId, id } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);

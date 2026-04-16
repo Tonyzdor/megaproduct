@@ -17,7 +17,13 @@ import {
 } from '../lib/requirement.js';
 import { respondWithLockError } from '../plugins/lock-guard.js';
 import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
-import { parseParams, parseQuery, respondValidationError } from '../lib/validate.js';
+import {
+  parseParams,
+  parseQuery,
+  respondValidationError,
+  projectIdParam,
+  projectIdAndIdParams,
+} from '../lib/validate.js';
 
 // --- Zod schemas ---
 
@@ -57,7 +63,7 @@ export async function requirementRoutes(app: FastifyInstance) {
   app.get(
     '/projects/:projectId/requirements',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1) }));
+      const parsedParams = parseParams(req, projectIdParam);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -98,7 +104,7 @@ export async function requirementRoutes(app: FastifyInstance) {
   app.post(
     '/projects/:projectId/requirements',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1) }));
+      const parsedParams = parseParams(req, projectIdParam);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -141,10 +147,7 @@ export async function requirementRoutes(app: FastifyInstance) {
   app.get(
     '/projects/:projectId/requirements/:id',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({
-        projectId: z.string().min(1),
-        id: z.string().min(1),
-      }));
+      const parsedParams = parseParams(req, projectIdAndIdParams);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId, id } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -180,10 +183,7 @@ export async function requirementRoutes(app: FastifyInstance) {
   app.patch(
     '/projects/:projectId/requirements/:id',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({
-        projectId: z.string().min(1),
-        id: z.string().min(1),
-      }));
+      const parsedParams = parseParams(req, projectIdAndIdParams);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId, id } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -257,10 +257,7 @@ export async function requirementRoutes(app: FastifyInstance) {
   app.delete(
     '/projects/:projectId/requirements/:id',
     async (req, reply) => {
-      const parsedParams = parseParams(req, z.object({
-        projectId: z.string().min(1),
-        id: z.string().min(1),
-      }));
+      const parsedParams = parseParams(req, projectIdAndIdParams);
       if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
       const { projectId, id } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -287,7 +284,7 @@ export async function requirementRoutes(app: FastifyInstance) {
 
   // POST /projects/:projectId/requirements/:id/lock
   app.post('/projects/:projectId/requirements/:id/lock', async (req, reply) => {
-    const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1), id: z.string().min(1) }));
+    const parsedParams = parseParams(req, projectIdAndIdParams);
     if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
     const { projectId, id } = parsedParams.data;
     const authz = await getOwnedProject(app, projectId, req.userId!);
@@ -334,7 +331,7 @@ export async function requirementRoutes(app: FastifyInstance) {
 
   // POST /projects/:projectId/requirements/:id/unlock
   app.post('/projects/:projectId/requirements/:id/unlock', async (req, reply) => {
-    const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1), id: z.string().min(1) }));
+    const parsedParams = parseParams(req, projectIdAndIdParams);
     if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
     const { projectId, id } = parsedParams.data;
     const authz = await getOwnedProject(app, projectId, req.userId!);
