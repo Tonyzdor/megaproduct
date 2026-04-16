@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
 import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
+import { parseParams, respondValidationError } from '../lib/validate.js';
 
 const createProjectBody = z.object({
   name: z.string().min(1).max(255),
@@ -43,7 +44,9 @@ export async function projectRoutes(app: FastifyInstance) {
 
   // GET /projects/:id — get project with milestones and requirement summary
   app.get('/projects/:id', async (req, reply) => {
-    const { id } = req.params as { id: string };
+    const parsedParams = parseParams(req, z.object({ id: z.string().min(1) }));
+    if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
+    const { id } = parsedParams.data;
     // Inline auth: needs findUnique with includes (milestones + _count);
     // uses respondWithAuthError for consistent error shape.
     const project = await app.prisma.project.findUnique({
@@ -61,7 +64,9 @@ export async function projectRoutes(app: FastifyInstance) {
 
   // PATCH /projects/:id — update project
   app.patch('/projects/:id', async (req, reply) => {
-    const { id } = req.params as { id: string };
+    const parsedParams = parseParams(req, z.object({ id: z.string().min(1) }));
+    if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
+    const { id } = parsedParams.data;
     const authz = await getOwnedProject(app, id, req.userId!);
     if (authz.error) return respondWithAuthError(reply, authz.error);
 
@@ -79,7 +84,9 @@ export async function projectRoutes(app: FastifyInstance) {
 
   // DELETE /projects/:id — delete project
   app.delete('/projects/:id', async (req, reply) => {
-    const { id } = req.params as { id: string };
+    const parsedParams = parseParams(req, z.object({ id: z.string().min(1) }));
+    if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
+    const { id } = parsedParams.data;
     const authz = await getOwnedProject(app, id, req.userId!);
     if (authz.error) return respondWithAuthError(reply, authz.error);
 

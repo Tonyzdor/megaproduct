@@ -4,6 +4,7 @@ import { requireAuth } from '../plugins/auth-guard.js';
 import { assertNotLocked } from '../lib/requirement.js';
 import { respondWithLockError } from '../plugins/lock-guard.js';
 import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
+import { parseParams, respondValidationError } from '../lib/validate.js';
 
 // --- Zod schemas ---
 
@@ -76,7 +77,9 @@ export async function edgeRoutes(app: FastifyInstance) {
   app.get(
     '/projects/:projectId/edges',
     async (req, reply) => {
-      const { projectId } = req.params as { projectId: string };
+      const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1) }));
+      if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
+      const { projectId } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
       if (authz.error) return respondWithAuthError(reply, authz.error);
 
@@ -97,7 +100,9 @@ export async function edgeRoutes(app: FastifyInstance) {
   app.post(
     '/projects/:projectId/edges',
     async (req, reply) => {
-      const { projectId } = req.params as { projectId: string };
+      const parsedParams = parseParams(req, z.object({ projectId: z.string().min(1) }));
+      if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
+      const { projectId } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
       if (authz.error) return respondWithAuthError(reply, authz.error);
 
@@ -165,10 +170,12 @@ export async function edgeRoutes(app: FastifyInstance) {
   app.delete(
     '/projects/:projectId/edges/:id',
     async (req, reply) => {
-      const { projectId, id } = req.params as {
-        projectId: string;
-        id: string;
-      };
+      const parsedParams = parseParams(req, z.object({
+        projectId: z.string().min(1),
+        id: z.string().min(1),
+      }));
+      if (!parsedParams.ok) return respondValidationError(reply, parsedParams.error);
+      const { projectId, id } = parsedParams.data;
       const authz = await getOwnedProject(app, projectId, req.userId!);
       if (authz.error) return respondWithAuthError(reply, authz.error);
 
