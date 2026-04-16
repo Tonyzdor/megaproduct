@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth-guard.js';
 import { getOwnedProject, respondWithAuthError } from '../lib/authz.js';
+import { runSerializable } from '../lib/serializable.js';
 import {
   parseParams,
   respondValidationError,
@@ -21,29 +22,6 @@ const READY_FOR_LOCK = [
   ...LOCK_GATE_ALLOWED,
   'archived',
 ] as const satisfies readonly RequirementStatus[];
-
-// Postgres Serializable isolation can throw 40001 (Prisma P2034) under contention.
-// Prisma does not auto-retry, so wrap Serializable txns with a small retry loop.
-// Budget sized to tolerate cross-route contention with writeRequirementVersion, which
-// also runs Serializable over the same RequirementVersion table.
-const MAX_SERIALIZABLE_ATTEMPTS = 8;
-
-async function runSerializable<T>(
-  prisma: FastifyInstance['prisma'],
-  fn: (tx: Prisma.TransactionClient) => Promise<T>,
-): Promise<T> {
-  for (let attempt = 1; attempt <= MAX_SERIALIZABLE_ATTEMPTS; attempt++) {
-    try {
-      return await prisma.$transaction(fn, { isolationLevel: 'Serializable' });
-    } catch (e) {
-      const isRetryable =
-        e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2034';
-      if (!isRetryable || attempt === MAX_SERIALIZABLE_ATTEMPTS) throw e;
-    }
-  }
-  // Unreachable: either a successful return or the final-attempt throw above.
-  throw new Error('runSerializable exhausted retries without throwing');
-}
 
 async function cascadeReqStatus(
   tx: Prisma.TransactionClient,
