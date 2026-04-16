@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom';
 import { Landing } from './pages/Landing';
 import { Dashboard } from './pages/Dashboard';
 import { AuthCallback } from './pages/AuthCallback';
+import { Projects } from './pages/Projects';
 
 export default function App() {
   return (
@@ -9,6 +10,8 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
+      <Route path="/projects" element={<Projects />} />
+      <Route path="/projects/:id" element={<div>Project detail — Phase 2 Task 5</div>} />
     </Routes>
   );
 }

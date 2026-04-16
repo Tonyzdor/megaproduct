@@ -18,7 +18,7 @@ export function Dashboard() {
         </div>
       </header>
       <main className="flex flex-1 items-center justify-center text-slate-500">
-        <p>Dashboard — projects will appear here. Phase 2 implements this.</p>
+        <Navigate to="/projects" />
       </main>
     </div>
   );
