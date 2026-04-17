@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { lockMilestone, unlockMilestone } from '../lib/api';
 import type { Milestone } from '../lib/types';
 import { ErrorBanner } from './ErrorBanner';
-import { Button } from './Button';
+import { KebabMenu } from './KebabMenu';
 
 interface MilestoneHeaderProps {
   milestones: Milestone[];
@@ -105,21 +105,21 @@ export function MilestoneHeader({
                 {m._count?.requirements ?? 0} of {m.hardCap} max
               </span>
             </button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                lockMutation.mutate({
-                  id: m.id,
-                  action: m.locked ? 'unlock' : 'lock',
-                })
-              }
-              disabled={lockMutation.isPending}
-              className="hover:bg-slate-700"
-              title={m.locked ? 'Unlock milestone' : 'Lock milestone'}
-            >
-              {m.locked ? 'Unlock' : 'Lock'}
-            </Button>
+            <KebabMenu
+              label={`Milestone ${m.name} actions`}
+              items={[
+                {
+                  id: 'lock',
+                  label: m.locked ? 'Unlock milestone' : 'Lock milestone',
+                  disabled: lockMutation.isPending,
+                  onClick: () =>
+                    lockMutation.mutate({
+                      id: m.id,
+                      action: m.locked ? 'unlock' : 'lock',
+                    }),
+                },
+              ]}
+            />
           </div>
         ))}
       </div>
