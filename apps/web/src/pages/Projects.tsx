@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth';
 import { Navigate, Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Button } from '../components/Button';
+import { UserMenu } from '../components/UserMenu';
 
 interface ProjectSummary {
   id: string;
@@ -14,7 +15,7 @@ interface ProjectSummary {
 }
 
 export function Projects() {
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, user, logout } = useAuth();
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
@@ -44,9 +45,12 @@ export function Projects() {
     <div className="min-h-screen bg-slate-950">
       <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-6 py-3">
         <span className="text-lg font-extrabold text-violet-400">megaProduct</span>
-        <Button onClick={() => setShowCreate(true)}>
-          + New project
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button onClick={() => setShowCreate(true)}>
+            + New project
+          </Button>
+          <UserMenu user={user} onLogout={logout} />
+        </div>
       </header>
 
       <main className="mx-auto max-w-4xl p-8">
