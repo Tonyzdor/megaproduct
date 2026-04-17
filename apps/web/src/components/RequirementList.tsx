@@ -167,12 +167,14 @@ function RequirementItem({
         title={label}
       />
       <div className="min-w-0 flex-1">
-        <div
-          className={`truncate text-sm ${
-            isSelected ? 'font-medium text-white' : 'text-slate-300'
-          }`}
-        >
-          {requirement.title}
+        <div className="flex items-center gap-1">
+          <div
+            className={`truncate text-sm ${
+              isSelected ? 'font-medium text-white' : 'text-slate-300'
+            }`}
+          >
+            {requirement.title}
+          </div>
           {(requirement.isLocked || requirement.lockedAt) && (
             <Tooltip
               content={
@@ -182,7 +184,7 @@ function RequirementItem({
               }
               side="right"
             >
-              <span aria-label="locked" className="ml-1 text-amber-400">
+              <span aria-label="locked" className="shrink-0 text-amber-400">
                 🔒
               </span>
             </Tooltip>
