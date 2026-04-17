@@ -61,8 +61,8 @@ export function RequirementDetail({ requirement, projectId, onClose }: Props) {
       />
       <ReqLockPanel
         requirement={requirement}
-        onLock={() => lock.mutateAsync().then(() => undefined)}
-        onUnlock={() => unlock.mutateAsync().then(() => undefined)}
+        onLock={async () => { await lock.mutateAsync(); }}
+        onUnlock={async () => { await unlock.mutateAsync(); }}
       />
       <div className="mt-auto border-t border-slate-800 p-4">
         <Button

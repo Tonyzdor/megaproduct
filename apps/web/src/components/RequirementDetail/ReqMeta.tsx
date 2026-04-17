@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import type { RequirementFull, Priority } from '../../lib/types';
 import { PRIORITY_CONFIG } from '@megaproduct/shared';
 
@@ -11,6 +12,16 @@ interface Props {
 const PRIORITIES: Priority[] = ['must', 'should', 'could', 'wont'];
 
 export function ReqMeta({ requirement, isLocked, milestones, onSave }: Props) {
+  const [tagsInput, setTagsInput] = useState(requirement.tags.join(', '));
+  useEffect(() => setTagsInput(requirement.tags.join(', ')), [requirement.tags]);
+
+  const saveTags = () => {
+    const next = tagsInput.split(',').map((t) => t.trim()).filter(Boolean);
+    const current = requirement.tags;
+    const changed = next.length !== current.length || next.some((t, i) => t !== current[i]);
+    if (changed) onSave({ tags: next });
+  };
+
   return (
     <div className="grid grid-cols-2 gap-4 border-t border-slate-800 p-4">
       <div>
@@ -51,10 +62,9 @@ export function ReqMeta({ requirement, isLocked, milestones, onSave }: Props) {
           Tags
         </label>
         <input
-          value={requirement.tags.join(', ')}
-          onChange={(e) =>
-            onSave({ tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })
-          }
+          value={tagsInput}
+          onChange={(e) => setTagsInput(e.target.value)}
+          onBlur={saveTags}
           disabled={isLocked}
           placeholder="frontend, graph, bug"
           aria-label="Requirement tags"
