@@ -5,6 +5,7 @@ import type { RequirementFull, Milestone } from '../../lib/types';
 import { ReqHeader } from './ReqHeader';
 import { ReqBody } from './ReqBody';
 import { ReqMeta } from './ReqMeta';
+import { ReqDependencies } from './ReqDependencies';
 import { ReqLockPanel } from './ReqLockPanel';
 import { Button } from '../Button';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -59,6 +60,7 @@ export function RequirementDetail({ requirement, projectId, onClose }: Props) {
         milestones={milestones ?? []}
         onSave={(p) => patch.mutate({ patch: p })}
       />
+      <ReqDependencies requirement={requirement} />
       <ReqLockPanel
         requirement={requirement}
         onLock={async () => { await lock.mutateAsync(); }}
