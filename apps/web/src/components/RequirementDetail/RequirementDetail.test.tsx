@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import { RequirementDetail } from './RequirementDetail';
-import type { RequirementFull } from '../lib/types';
+import { RequirementDetail } from './index';
+import type { RequirementFull } from '../../lib/types';
 
 const mockReq: RequirementFull = {
   id: 'r1',
@@ -43,7 +43,9 @@ describe('RequirementDetail lock UI', () => {
     renderWithClient(
       <RequirementDetail requirement={mockReq} projectId="p1" onClose={() => {}} />,
     );
-    expect(screen.getByRole('button', { name: /lock/i })).toBeInTheDocument();
+    const btn = screen.getByRole('button', { name: /lock requirement/i });
+    expect(btn).toBeInTheDocument();
+    expect(btn).not.toBeDisabled();
   });
 
   it('disables Lock button when status=draft', () => {
@@ -54,7 +56,7 @@ describe('RequirementDetail lock UI', () => {
         onClose={() => {}}
       />,
     );
-    const btn = screen.getByRole('button', { name: /lock/i });
+    const btn = screen.getByRole('button', { name: /lock requirement/i });
     expect(btn).toBeDisabled();
   });
 
@@ -75,22 +77,6 @@ describe('RequirementDetail lock UI', () => {
     expect(title).toBeDisabled();
   });
 
-  it('shows Archive button on locked requirement', () => {
-    renderWithClient(
-      <RequirementDetail
-        requirement={{
-          ...mockReq,
-          status: 'accepted',
-          lockedAt: '2026-04-16',
-          isLocked: true,
-        }}
-        projectId="p1"
-        onClose={() => {}}
-      />,
-    );
-    expect(screen.getByRole('button', { name: /archive/i })).toBeInTheDocument();
-  });
-
   it('shows Unlock button on individually locked req (no milestone)', () => {
     renderWithClient(
       <RequirementDetail
@@ -104,6 +90,26 @@ describe('RequirementDetail lock UI', () => {
         onClose={() => {}}
       />,
     );
-    expect(screen.getByRole('button', { name: /unlock/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /unlock requirement/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows Delete requirement button (disabled when locked)', () => {
+    renderWithClient(
+      <RequirementDetail
+        requirement={{
+          ...mockReq,
+          status: 'accepted',
+          lockedAt: '2026-04-16',
+          isLocked: true,
+        }}
+        projectId="p1"
+        onClose={() => {}}
+      />,
+    );
+    const del = screen.getByRole('button', { name: /delete requirement/i });
+    expect(del).toBeInTheDocument();
+    expect(del).toBeDisabled();
   });
 });
