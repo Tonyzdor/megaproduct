@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import { getStatusStyle, getStatusLabel } from '../lib/status-colors';
 import type { RequirementListItem as Requirement } from '../lib/types';
+import { Tooltip } from './Tooltip';
 
 interface RequirementListProps {
   requirements: Requirement[];
@@ -172,6 +173,20 @@ function RequirementItem({
           }`}
         >
           {requirement.title}
+          {(requirement.isLocked || requirement.lockedAt) && (
+            <Tooltip
+              content={
+                requirement.lockedAt
+                  ? 'Individually locked'
+                  : 'Locked via milestone'
+              }
+              side="right"
+            >
+              <span aria-label="locked" className="ml-1 text-amber-400">
+                🔒
+              </span>
+            </Tooltip>
+          )}
         </div>
       </div>
     </button>
