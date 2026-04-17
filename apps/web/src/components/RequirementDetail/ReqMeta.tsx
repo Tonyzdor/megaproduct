@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { RequirementFull, Priority } from '../../lib/types';
 import { PRIORITY_CONFIG } from '@megaproduct/shared';
+import { LockedHint } from './LockedHint';
 
 interface Props {
   requirement: RequirementFull;
@@ -28,48 +29,54 @@ export function ReqMeta({ requirement, isLocked, milestones, onSave }: Props) {
         <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-slate-500">
           Priority
         </label>
-        <select
-          value={requirement.priority}
-          onChange={(e) => onSave({ priority: e.target.value as Priority })}
-          disabled={isLocked}
-          aria-label="Requirement priority"
-          className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-200 disabled:opacity-60"
-        >
-          {PRIORITIES.map((p) => (
-            <option key={p} value={p}>{PRIORITY_CONFIG[p].label}</option>
-          ))}
-        </select>
+        <LockedHint when={isLocked} fullWidth>
+          <select
+            value={requirement.priority}
+            onChange={(e) => onSave({ priority: e.target.value as Priority })}
+            disabled={isLocked}
+            aria-label="Requirement priority"
+            className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-200 disabled:opacity-60"
+          >
+            {PRIORITIES.map((p) => (
+              <option key={p} value={p}>{PRIORITY_CONFIG[p].label}</option>
+            ))}
+          </select>
+        </LockedHint>
       </div>
       <div>
         <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-slate-500">
           Milestone
         </label>
-        <select
-          value={requirement.milestoneId ?? ''}
-          onChange={(e) => onSave({ milestoneId: e.target.value || null })}
-          disabled={isLocked}
-          aria-label="Requirement milestone"
-          className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-200 disabled:opacity-60"
-        >
-          <option value="">— none —</option>
-          {milestones.map((m) => (
-            <option key={m.id} value={m.id}>{m.name}</option>
-          ))}
-        </select>
+        <LockedHint when={isLocked} fullWidth>
+          <select
+            value={requirement.milestoneId ?? ''}
+            onChange={(e) => onSave({ milestoneId: e.target.value || null })}
+            disabled={isLocked}
+            aria-label="Requirement milestone"
+            className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-200 disabled:opacity-60"
+          >
+            <option value="">— none —</option>
+            {milestones.map((m) => (
+              <option key={m.id} value={m.id}>{m.name}</option>
+            ))}
+          </select>
+        </LockedHint>
       </div>
       <div className="col-span-2">
         <label className="mb-1 block text-xs font-medium uppercase tracking-wider text-slate-500">
           Tags
         </label>
-        <input
-          value={tagsInput}
-          onChange={(e) => setTagsInput(e.target.value)}
-          onBlur={saveTags}
-          disabled={isLocked}
-          placeholder="frontend, graph, bug"
-          aria-label="Requirement tags"
-          className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-200 outline-none focus:border-violet-500 disabled:opacity-60"
-        />
+        <LockedHint when={isLocked} fullWidth>
+          <input
+            value={tagsInput}
+            onChange={(e) => setTagsInput(e.target.value)}
+            onBlur={saveTags}
+            disabled={isLocked}
+            placeholder="frontend, graph, bug"
+            aria-label="Requirement tags"
+            className="w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-200 outline-none focus:border-violet-500 disabled:opacity-60"
+          />
+        </LockedHint>
       </div>
     </div>
   );
