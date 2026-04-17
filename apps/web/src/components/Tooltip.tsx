@@ -18,7 +18,7 @@ export function Tooltip({ content, children, side = 'top', className }: Props) {
   const [show, setShow] = useState(false);
   return (
     <span
-      className={`relative inline-block ${className ?? ''}`}
+      className={`relative ${className ?? 'inline-block'}`}
       onMouseEnter={() => setShow(true)}
       onMouseLeave={() => setShow(false)}
       onFocus={() => setShow(true)}
