@@ -14,7 +14,8 @@ import { ViewToggle } from '../components/ViewToggle';
 import { Drawer } from '../components/Drawer';
 import { DownloadPanel } from '../components/export/DownloadPanel';
 import { SharePanel } from '../components/export/SharePanel';
-import { Button } from '../components/Button';
+import { KebabMenu } from '../components/KebabMenu';
+import { UserMenu } from '../components/UserMenu';
 import type {
   Project,
   Milestone,
@@ -136,42 +137,21 @@ export function ProjectDetail() {
       {/* Top bar */}
       <header className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-2">
         <div className="flex items-center gap-3">
-          <Link
-            to="/projects"
-            className="text-lg font-extrabold text-violet-400 hover:text-violet-300"
-          >
+          <Link to="/projects" className="text-lg font-extrabold text-violet-400 hover:text-violet-300">
             megaProduct
           </Link>
           <span className="text-slate-600">/</span>
           <h1 className="text-sm font-semibold text-white">{project.name}</h1>
         </div>
-        <div className="flex items-center gap-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setDrawerTab('download')}
-          >
-            Export
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setDrawerTab('share')}
-          >
-            Share
-          </Button>
+        <div className="flex items-center gap-2">
           <ViewToggle mode={viewMode} onToggle={setViewMode} />
-          <span className="text-xs text-slate-500">{user?.email}</span>
-          {user?.avatarUrl && (
-            <img
-              src={user.avatarUrl}
-              className="h-6 w-6 rounded-full"
-              alt=""
-            />
-          )}
-          <Button variant="ghost" size="sm" onClick={logout}>
-            Logout
-          </Button>
+          <KebabMenu
+            items={[
+              { id: 'export', label: 'Export…', onClick: () => setDrawerTab('download') },
+              { id: 'share',  label: 'Share…',  onClick: () => setDrawerTab('share') },
+            ]}
+          />
+          <UserMenu user={user} onLogout={logout} />
         </div>
       </header>
 
