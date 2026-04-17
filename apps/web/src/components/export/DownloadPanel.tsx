@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../Button';
 import { ErrorBanner } from '../ErrorBanner';
+import { errorMessage } from '../../lib/errors';
 import { useExportText, type ExportFormat } from './useExportData';
 
 const FORMATS: Array<{ id: ExportFormat; label: string; filename: string; description: string }> = [
@@ -16,7 +17,7 @@ interface Props {
 
 export function DownloadPanel({ projectId }: Props) {
   const [selected, setSelected] = useState<ExportFormat>('claude-md');
-  const fmt = FORMATS.find((f) => f.id === selected)!;
+  const fmt = FORMATS.find((f) => f.id === selected) ?? FORMATS[0];
   const { data: text, isLoading, error } = useExportText(projectId, selected);
 
   const download = () => {
@@ -40,7 +41,7 @@ export function DownloadPanel({ projectId }: Props) {
   return (
     <div className="flex flex-col gap-3 p-4">
       <label className="text-xs font-medium uppercase tracking-wider text-slate-500">Format</label>
-      <div className="grid grid-cols-1 gap-2">
+      <div role="radiogroup" aria-label="Export format" className="grid grid-cols-1 gap-2">
         {FORMATS.map((f) => (
           <label
             key={f.id}
@@ -56,14 +57,14 @@ export function DownloadPanel({ projectId }: Props) {
               value={f.id}
               checked={selected === f.id}
               onChange={() => setSelected(f.id)}
-              className="hidden"
+              className="sr-only"
             />
             <div className="font-medium">{f.label}</div>
             <div className="text-xs text-slate-500">{f.description}</div>
           </label>
         ))}
       </div>
-      {error && <ErrorBanner kind="error" message={(error as Error).message} />}
+      {error && <ErrorBanner kind="error" message={errorMessage(error)} />}
       <div className="flex gap-2">
         <Button variant="primary" onClick={download} disabled={!text || isLoading}>
           Download {fmt.filename}

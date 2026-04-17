@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '../Button';
 import { ErrorBanner } from '../ErrorBanner';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { errorMessage } from '../../lib/errors';
 import {
   useGuestLinks,
   useCreateGuestLink,
@@ -49,7 +50,7 @@ export function SharePanel({ projectId }: Props) {
       {(error || create.error || revoke.error) && (
         <ErrorBanner
           kind="error"
-          message={((error ?? create.error ?? revoke.error) as Error).message}
+          message={errorMessage(error ?? create.error ?? revoke.error)}
         />
       )}
       <div className="flex flex-col gap-2">
@@ -78,8 +79,9 @@ export function SharePanel({ projectId }: Props) {
         message="Anyone holding this link will lose access immediately."
         confirmLabel="Revoke"
         onConfirm={() => {
-          if (toRevoke) revoke.mutate(toRevoke);
+          const id = toRevoke;
           setToRevoke(null);
+          if (id) revoke.mutate(id);
         }}
         onCancel={() => setToRevoke(null)}
       />
