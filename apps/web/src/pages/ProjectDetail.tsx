@@ -11,7 +11,9 @@ import {
 import { MilestoneHeader } from '../components/MilestoneHeader';
 import { GraphView, type GraphNode, type GraphEdge } from '../components/GraphView';
 import { ViewToggle } from '../components/ViewToggle';
-import { ExportPanel } from '../components/ExportPanel';
+import { Drawer } from '../components/Drawer';
+import { DownloadPanel } from '../components/export/DownloadPanel';
+import { SharePanel } from '../components/export/SharePanel';
 import { Button } from '../components/Button';
 import type {
   Project,
@@ -28,7 +30,7 @@ export function ProjectDetail() {
   const [selectedReqId, setSelectedReqId] = useState<string | null>(null);
   const [milestoneFilter, setMilestoneFilter] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'graph'>('list');
-  const [exportOpen, setExportOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<'download' | 'share' | null>(null);
 
   const {
     data: project,
@@ -147,9 +149,16 @@ export function ProjectDetail() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => setExportOpen(true)}
+            onClick={() => setDrawerTab('download')}
           >
             Export
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setDrawerTab('share')}
+          >
+            Share
           </Button>
           <ViewToggle mode={viewMode} onToggle={setViewMode} />
           <span className="text-xs text-slate-500">{user?.email}</span>
@@ -226,12 +235,39 @@ export function ProjectDetail() {
         )}
       </div>
 
-      {/* Export drawer */}
-      <ExportPanel
-        projectId={id}
-        open={exportOpen}
-        onClose={() => setExportOpen(false)}
-      />
+      {/* Export/Share drawer */}
+      <Drawer
+        open={drawerTab !== null}
+        onClose={() => setDrawerTab(null)}
+        title={
+          <div className="flex gap-2">
+            <button
+              onClick={() => setDrawerTab('download')}
+              className={`rounded px-2 py-0.5 text-sm ${
+                drawerTab === 'download'
+                  ? 'bg-violet-600 text-white'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Export
+            </button>
+            <button
+              onClick={() => setDrawerTab('share')}
+              className={`rounded px-2 py-0.5 text-sm ${
+                drawerTab === 'share'
+                  ? 'bg-violet-600 text-white'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Share
+            </button>
+          </div>
+        }
+        width="md"
+      >
+        {drawerTab === 'download' && <DownloadPanel projectId={id} />}
+        {drawerTab === 'share' && <SharePanel projectId={id} />}
+      </Drawer>
     </div>
   );
 }
