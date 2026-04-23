@@ -10,7 +10,6 @@ export interface StatusMeta {
 
 export const STATUS_CONFIG: Record<RequirementStatus, StatusMeta> = {
   draft: { label: 'Draft', bg: 'bg-slate-500', text: 'text-slate-100', hex: '#64748B' },
-  active: { label: 'Active', bg: 'bg-violet-400', text: 'text-white', hex: '#A78BFA' },
   in_progress: { label: 'In Progress', bg: 'bg-amber-500', text: 'text-white', hex: '#F59E0B' },
   review: { label: 'In Review', bg: 'bg-indigo-400', text: 'text-white', hex: '#818CF8' },
   accepted: { label: 'Accepted', bg: 'bg-green-500', text: 'text-white', hex: '#4ADE80' },

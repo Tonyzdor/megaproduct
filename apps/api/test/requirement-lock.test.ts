@@ -52,7 +52,7 @@ describe('Requirement Lock API', () => {
       expect(res.json().details?.status).toBe('draft');
     });
 
-    it.each(['active', 'in_progress'])('returns 409 on status=%s', async (status) => {
+    it.each(['in_progress'])('returns 409 on status=%s', async (status) => {
       const id = await createReq(status);
       const res = await app.inject({
         method: 'POST',

@@ -151,7 +151,7 @@ export async function seedDogfoodProject(
   });
   await createReq('edgeCrud', {
     title: 'Edge CRUD from graph and form',
-    status: 'active', milestoneId: v1.id, priority: 'must',
+    status: 'in_progress', milestoneId: v1.id, priority: 'must',
     tags: ['frontend', 'graph'],
   });
   await createReq('tags', {
@@ -168,7 +168,7 @@ export async function seedDogfoodProject(
   });
   await createReq('filter', {
     title: 'Filter by status/priority/tags/milestone',
-    status: 'active', milestoneId: v2.id, priority: 'must',
+    status: 'in_progress', milestoneId: v2.id, priority: 'must',
     tags: ['frontend'],
   });
   await createReq('ac', {
@@ -178,7 +178,7 @@ export async function seedDogfoodProject(
   });
   await createReq('versions', {
     title: 'Version history timeline with diff',
-    status: 'active', milestoneId: v2.id, priority: 'could',
+    status: 'in_progress', milestoneId: v2.id, priority: 'could',
     tags: ['frontend'],
   });
   await createReq('graphEdit', {
@@ -262,7 +262,7 @@ export async function seedTodoProject(
 
   await createReq('Users can create todos', 'review', v1.id, 'must');
   await createReq('Users can mark todos complete', 'review', v1.id, 'must');
-  await createReq('Users can delete todos', 'active', v1.id, 'must');
+  await createReq('Users can delete todos', 'in_progress', v1.id, 'must');
   await createReq('Todos persist across sessions', 'draft', v1.id, 'must');
   await createReq('Todos have due dates', 'draft', undefined, 'should');
   await createReq('Dark mode toggle', 'draft', undefined, 'could');
@@ -289,8 +289,8 @@ export async function seedEcommerceProject(
       data: { projectId: project.id, ownerId, title, status, priority },
     });
 
-  await createReq('Single-page checkout flow', 'active', 'must');
-  await createReq('Guest checkout option', 'active', 'must');
+  await createReq('Single-page checkout flow', 'in_progress', 'must');
+  await createReq('Guest checkout option', 'in_progress', 'must');
   await createReq('Apple Pay integration', 'draft', 'should');
   await createReq('Address autocomplete', 'draft', 'should');
   await createReq('Order summary sidebar', 'draft', 'could');

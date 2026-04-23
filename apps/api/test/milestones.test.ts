@@ -62,7 +62,7 @@ describe('Milestone Lock Semantics', () => {
       expect(res.json().details?.unreadyStatuses).toEqual(['draft']);
     });
 
-    it.each(['active', 'in_progress'])('returns 400 with %s req', async (status) => {
+    it.each(['in_progress'])('returns 400 with %s req', async (status) => {
       const msId = await createMs();
       await addReqToMs(msId, status);
       const res = await app.inject({

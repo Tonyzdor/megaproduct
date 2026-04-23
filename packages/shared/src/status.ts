@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 export const REQUIREMENT_STATUSES = [
   'draft',
-  'active',
   'in_progress',
   'review',
   'accepted',
@@ -19,10 +18,9 @@ export const LOCK_GATE_ALLOWED = ['review', 'accepted', 'rejected'] as const sat
 export const TERMINAL_STATUSES = ['accepted', 'rejected', 'archived'] as const satisfies readonly RequirementStatus[];
 
 export const LEGAL_MANUAL_TRANSITIONS: Readonly<Record<RequirementStatus, readonly RequirementStatus[]>> = {
-  draft: ['active', 'archived'],
-  active: ['in_progress', 'review', 'rejected', 'archived'],
-  in_progress: ['review', 'active', 'rejected', 'archived'],
-  review: ['active', 'rejected', 'archived'],
+  draft: ['in_progress', 'archived'],
+  in_progress: ['review', 'rejected', 'archived'],
+  review: ['in_progress', 'rejected', 'archived'],
   accepted: ['archived'],
   rejected: ['review', 'archived'],
   archived: ['draft'],

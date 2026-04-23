@@ -11,9 +11,9 @@ import {
 } from '../src/status.js';
 
 describe('REQUIREMENT_STATUSES', () => {
-  it('contains exactly 7 canonical values', () => {
+  it('contains exactly 6 canonical values (active merged into in_progress)', () => {
     expect(REQUIREMENT_STATUSES).toEqual([
-      'draft', 'active', 'in_progress', 'review',
+      'draft', 'in_progress', 'review',
       'accepted', 'rejected', 'archived',
     ]);
   });
@@ -26,7 +26,7 @@ describe('RequirementStatusSchema', () => {
     }
   });
 
-  it.each(['pending', 'deferred', 'in_review', 'done', 'completed'])(
+  it.each(['pending', 'deferred', 'in_review', 'done', 'completed', 'active'])(
     'rejects legacy value %s',
     (v) => {
       expect(() => RequirementStatusSchema.parse(v)).toThrow();
@@ -42,7 +42,7 @@ describe('canLockRequirement', () => {
     },
   );
 
-  it.each(['draft', 'active', 'in_progress', 'archived'] as const)(
+  it.each(['draft', 'in_progress', 'archived'] as const)(
     'blocks lock on %s',
     (status) => {
       expect(canLockRequirement({ status })).toBe(false);
@@ -75,20 +75,20 @@ describe('transitionOnUnlock', () => {
 });
 
 describe('isValidTransition (manual PATCH)', () => {
-  it('allows draft → active', () => {
-    expect(isValidTransition('draft', 'active')).toBe(true);
+  it('allows draft → in_progress', () => {
+    expect(isValidTransition('draft', 'in_progress')).toBe(true);
   });
 
-  it('allows active → review', () => {
-    expect(isValidTransition('active', 'review')).toBe(true);
+  it('allows in_progress → review', () => {
+    expect(isValidTransition('in_progress', 'review')).toBe(true);
   });
 
   it('blocks draft → accepted (must go through review + lock)', () => {
     expect(isValidTransition('draft', 'accepted')).toBe(false);
   });
 
-  it('blocks active → accepted', () => {
-    expect(isValidTransition('active', 'accepted')).toBe(false);
+  it('blocks in_progress → accepted', () => {
+    expect(isValidTransition('in_progress', 'accepted')).toBe(false);
   });
 
   it('blocks review → accepted via PATCH (only via lock)', () => {
