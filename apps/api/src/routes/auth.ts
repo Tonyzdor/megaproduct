@@ -28,19 +28,19 @@ export async function authRoutes(app: FastifyInstance) {
   });
 
   app.get('/auth/me', async (req, reply) => {
+    if (env.DEV_AUTH_BYPASS) {
+      const devUser = await app.prisma.user.upsert({
+        where: { email: 'demo@megaproduct.app' },
+        update: { lastActiveAt: new Date() },
+        create: { email: 'demo@megaproduct.app', displayName: 'Local Dev', tier: 'pro' },
+      });
+      const token = app.jwt.sign({ userId: devUser.id, email: devUser.email }, { expiresIn: '30d' });
+      reply.setCookie('token', token, { path: '/', httpOnly: true, sameSite: 'lax', maxAge: 30 * 24 * 60 * 60 });
+      return { id: devUser.id, email: devUser.email, displayName: devUser.displayName, avatarUrl: devUser.avatarUrl, tier: devUser.tier };
+    }
+
     try {
-      let token = req.cookies.token;
-
-      if (!token && env.DEV_AUTH_BYPASS) {
-        const devUser = await app.prisma.user.upsert({
-          where: { email: 'demo@megaproduct.app' },
-          update: { lastActiveAt: new Date() },
-          create: { email: 'demo@megaproduct.app', displayName: 'Local Dev', tier: 'pro' },
-        });
-        token = app.jwt.sign({ userId: devUser.id, email: devUser.email }, { expiresIn: '30d' });
-        reply.setCookie('token', token, { path: '/', httpOnly: true, sameSite: 'lax', maxAge: 30 * 24 * 60 * 60 });
-      }
-
+      const token = req.cookies.token;
       if (!token) return reply.status(401).send({ error: 'Not authenticated' });
       const payload = app.jwt.verify<{ userId: string }>(token);
       const user = await app.prisma.user.findUnique({ where: { id: payload.userId } });
