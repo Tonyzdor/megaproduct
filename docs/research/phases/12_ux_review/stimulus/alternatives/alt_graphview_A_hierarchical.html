@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Alt A — Hierarchical graph (top-down)</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: -apple-system, system-ui, sans-serif; background: #020617; color: #e2e8f0; font-size: 13px; display: flex; flex-direction: column; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; border-bottom: 1px solid #1e293b; }
+.logo { color: #a78bfa; font-weight: 700; font-size: 16px; }
+.crumb { color: #64748b; margin: 0 8px; }
+.title { font-size: 15px; color: #fff; font-weight: 600; }
+.tabs { display: flex; gap: 4px; background: #1e293b; padding: 2px; border-radius: 6px; }
+.tab { padding: 4px 12px; border-radius: 4px; font-size: 12px; color: #94a3b8; cursor: pointer; }
+.tab.active { background: #0f172a; color: #fff; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: #7c3aed; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-weight: 600; }
+
+.subbar { padding: 8px 24px; border-bottom: 1px solid #1e293b; display: flex; gap: 8px; align-items: center; font-size: 12px; }
+.pill { padding: 4px 10px; border-radius: 999px; background: #1e293b; color: #cbd5e1; cursor: pointer; }
+.pill.active { background: #7c3aed; color: #fff; }
+
+.canvas { position: relative; flex: 1; overflow: hidden; background: radial-gradient(ellipse at top, #0b1224 0%, #020617 70%); }
+
+/* tree nodes: top-down */
+.node { position: absolute; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.card { padding: 6px 10px; border-radius: 8px; background: #0f172a; border: 1px solid #334155; color: #e2e8f0; font-size: 11.5px; max-width: 180px; text-align: center; line-height: 1.3; cursor: pointer; }
+.card:hover { border-color: #7c3aed; }
+.card.ms { background: #1e1b3f; border-color: #7c3aed; font-weight: 600; font-size: 12px; padding: 8px 14px; color: #fff; }
+.card.ms-v0 { background: rgba(34,211,238,0.1); border-color: #22d3ee; }
+.card.ms-v1 { background: rgba(167,139,250,0.1); border-color: #a78bfa; }
+.card.ms-v2 { background: rgba(244,114,182,0.1); border-color: #f472b6; }
+.card.root { background: #7c3aed; border-color: #a78bfa; color: #fff; font-weight: 700; padding: 10px 18px; font-size: 13px; }
+.status-bar { width: 100%; height: 3px; border-radius: 2px; }
+.s-accepted { background: #10b981; }
+.s-rejected { background: #ef4444; }
+.s-inreview { background: #a78bfa; }
+.s-active { background: #fbbf24; }
+.s-draft { background: #64748b; }
+.lock { color: #fbbf24; font-size: 10px; margin-left: 4px; }
+
+svg.edges { position: absolute; inset: 0; pointer-events: none; }
+line { stroke: rgba(167,139,250,0.35); stroke-width: 1.2; }
+line.locked { stroke: rgba(251,191,36,0.5); stroke-width: 1.6; }
+
+.legend { position: absolute; top: 14px; right: 14px; background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; font-size: 10.5px; }
+.leg-row { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.leg-bar { width: 20px; height: 4px; border-radius: 2px; }
+
+.level-label { position: absolute; left: 14px; color: #475569; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div style="display:flex;align-items:center">
+    <span class="logo">megaProduct</span>
+    <span class="crumb">/</span>
+    <span class="title">megaProduct MVP — graph</span>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center">
+    <div class="tabs"><div class="tab">List</div><div class="tab active">Graph</div></div>
+    <div class="avatar">DU</div>
+  </div>
+</header>
+<div class="subbar">
+  <div class="pill">Layout: <b style="color:#fff">hierarchical</b> ▾</div>
+  <div class="pill">Group by: milestone</div>
+  <div class="pill">Collapse locked</div>
+  <div class="pill">Show orphans (3)</div>
+  <div style="margin-left:auto;display:flex;gap:8px">
+    <div class="pill">Fit</div>
+    <div class="pill">+ Edge</div>
+  </div>
+</div>
+
+<div class="canvas">
+  <svg class="edges">
+    <!-- Root to milestones -->
+    <line x1="720" y1="80" x2="300" y2="165" />
+    <line x1="720" y1="80" x2="720" y2="165" />
+    <line x1="720" y1="80" x2="1140" y2="165" />
+
+    <!-- v0 → requirements -->
+    <line class="locked" x1="300" y1="195" x2="140" y2="290" />
+    <line class="locked" x1="300" y1="195" x2="235" y2="290" />
+    <line class="locked" x1="300" y1="195" x2="330" y2="290" />
+    <line class="locked" x1="300" y1="195" x2="425" y2="290" />
+    <line class="locked" x1="300" y1="195" x2="520" y2="290" />
+
+    <!-- v0 reqs to child reqs  -->
+    <line class="locked" x1="330" y1="335" x2="200" y2="420" />
+    <line class="locked" x1="330" y1="335" x2="290" y2="420" />
+    <line class="locked" x1="425" y1="335" x2="380" y2="420" />
+
+    <!-- v1 -->
+    <line x1="720" y1="195" x2="570" y2="290" />
+    <line x1="720" y1="195" x2="660" y2="290" />
+    <line x1="720" y1="195" x2="750" y2="290" />
+    <line x1="720" y1="195" x2="840" y2="290" />
+    <line x1="720" y1="195" x2="930" y2="290" />
+
+    <!-- v2 -->
+    <line x1="1140" y1="195" x2="990" y2="290" />
+    <line x1="1140" y1="195" x2="1080" y2="290" />
+    <line x1="1140" y1="195" x2="1170" y2="290" />
+    <line x1="1140" y1="195" x2="1260" y2="290" />
+    <line x1="1140" y1="195" x2="1350" y2="290" />
+  </svg>
+
+  <div class="level-label" style="top:65px">Project</div>
+  <div class="level-label" style="top:160px">Milestones</div>
+  <div class="level-label" style="top:275px">Requirements</div>
+  <div class="level-label" style="top:420px">Dependent</div>
+
+  <!-- root -->
+  <div class="node" style="left:720px;top:60px"><div class="card root">megaProduct MVP</div></div>
+
+  <!-- milestones -->
+  <div class="node" style="left:300px;top:145px"><div class="card ms ms-v0">v0 Foundation Fix <span class="lock">🔒</span> 8/7</div></div>
+  <div class="node" style="left:720px;top:145px"><div class="card ms ms-v1">v1 CRUD Completion · 5/10</div></div>
+  <div class="node" style="left:1140px;top:145px"><div class="card ms ms-v2">v2 Discovery &amp; Depth · 5/10</div></div>
+
+  <!-- v0 requirements -->
+  <div class="node" style="left:140px;top:265px"><div class="card">Canonical status enum <span class="lock">🔒</span></div><div class="status-bar s-accepted"></div></div>
+  <div class="node" style="left:235px;top:265px"><div class="card">Prisma migration w/ CHECK <span class="lock">🔒</span></div><div class="status-bar s-accepted"></div></div>
+  <div class="node" style="left:330px;top:265px"><div class="card">Individual lock endpoint <span class="lock">🔒</span></div><div class="status-bar s-accepted"></div></div>
+  <div class="node" style="left:425px;top:265px"><div class="card">Milestone lock + cascade <span class="lock">🔒</span></div><div class="status-bar s-accepted"></div></div>
+  <div class="node" style="left:520px;top:265px"><div class="card">Dogfood seed <span class="lock">🔒</span></div><div class="status-bar s-accepted"></div></div>
+  <div class="node" style="left:200px;top:395px"><div class="card">Edit guard on locked <span class="lock">🔒</span></div><div class="status-bar s-accepted"></div></div>
+  <div class="node" style="left:290px;top:395px"><div class="card">Frontend labels sync <span class="lock">🔒</span></div><div class="status-bar s-accepted"></div></div>
+  <div class="node" style="left:380px;top:395px"><div class="card">Project-level lock (rejected) <span class="lock">🔒</span></div><div class="status-bar s-rejected"></div></div>
+
+  <!-- v1 requirements -->
+  <div class="node" style="left:570px;top:265px"><div class="card">Project settings UI</div><div class="status-bar s-inreview"></div></div>
+  <div class="node" style="left:660px;top:265px"><div class="card">Edge CRUD (graph+form)</div><div class="status-bar s-inreview"></div></div>
+  <div class="node" style="left:750px;top:265px"><div class="card">Tag editor</div><div class="status-bar s-inreview"></div></div>
+  <div class="node" style="left:840px;top:265px"><div class="card">Milestone CRUD UI</div><div class="status-bar s-inreview"></div></div>
+  <div class="node" style="left:930px;top:265px"><div class="card">Req. delete button</div><div class="status-bar s-inreview"></div></div>
+
+  <!-- v2 requirements -->
+  <div class="node" style="left:990px;top:265px"><div class="card">Drag-to-connect</div><div class="status-bar s-draft"></div></div>
+  <div class="node" style="left:1080px;top:265px"><div class="card">Version history</div><div class="status-bar s-active"></div></div>
+  <div class="node" style="left:1170px;top:265px"><div class="card">Acceptance criteria</div><div class="status-bar s-draft"></div></div>
+  <div class="node" style="left:1260px;top:265px"><div class="card">Filters</div><div class="status-bar s-active"></div></div>
+  <div class="node" style="left:1350px;top:265px"><div class="card">Search</div><div class="status-bar s-inreview"></div></div>
+
+  <div class="legend">
+    <div class="leg-row"><span class="leg-bar s-accepted"></span>Accepted</div>
+    <div class="leg-row"><span class="leg-bar s-rejected"></span>Rejected</div>
+    <div class="leg-row"><span class="leg-bar s-inreview"></span>In Review</div>
+    <div class="leg-row"><span class="leg-bar s-active"></span>Active</div>
+    <div class="leg-row"><span class="leg-bar s-draft"></span>Draft</div>
+    <div class="leg-row" style="margin-top:6px;border-top:1px solid #1e293b;padding-top:6px"><span style="color:#fbbf24">—</span>Locked edges</div>
+  </div>
+</div>
+</body>
+</html>

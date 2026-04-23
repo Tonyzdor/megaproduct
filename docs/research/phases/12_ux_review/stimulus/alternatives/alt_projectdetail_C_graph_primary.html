@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Alt C — Graph-primary</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: -apple-system, system-ui, sans-serif; background: #020617; color: #e2e8f0; font-size: 13px; display: flex; flex-direction: column; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; border-bottom: 1px solid #1e293b; }
+.logo { color: #a78bfa; font-weight: 700; font-size: 16px; }
+.crumb { color: #64748b; margin: 0 8px; }
+.title { font-size: 15px; color: #fff; font-weight: 600; }
+.tabs { display: flex; gap: 4px; background: #1e293b; padding: 2px; border-radius: 6px; }
+.tab { padding: 4px 12px; border-radius: 4px; font-size: 12px; color: #94a3b8; cursor: pointer; }
+.tab.active { background: #0f172a; color: #fff; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: #7c3aed; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-weight: 600; }
+
+.subbar { padding: 8px 24px; border-bottom: 1px solid #1e293b; display: flex; gap: 8px; align-items: center; font-size: 12px; }
+.pill { padding: 4px 10px; border-radius: 999px; background: #1e293b; color: #cbd5e1; cursor: pointer; }
+.pill.active { background: #7c3aed; color: #fff; }
+.pill.locked { background: #0f172a; border: 1px solid #334155; }
+
+.main { display: grid; grid-template-columns: 1fr 340px; flex: 1; overflow: hidden; }
+.canvas { position: relative; background: radial-gradient(circle at 30% 40%, #0b1224 0%, #020617 70%); overflow: hidden; }
+
+/* nodes */
+.node { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+.dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid; background: #0f172a; }
+.d-accepted { border-color: #10b981; background: #10b981; }
+.d-rejected { border-color: #ef4444; background: #ef4444; }
+.d-inreview { border-color: #a78bfa; background: #a78bfa; }
+.d-active { border-color: #fbbf24; background: #fbbf24; }
+.d-draft { border-color: #64748b; background: #1e293b; }
+.label { color: #cbd5e1; font-size: 10.5px; max-width: 140px; text-align: center; line-height: 1.25; }
+.locked-ring { box-shadow: 0 0 0 3px rgba(251,191,36,0.25); }
+
+/* edges */
+svg.edges { position: absolute; inset: 0; pointer-events: none; }
+line { stroke: rgba(167,139,250,0.4); stroke-width: 1.2; }
+
+/* side pane (collapsible list as secondary) */
+.side { background: #0a1224; border-left: 1px solid #1e293b; overflow: auto; padding: 12px; }
+.side-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 0 4px; }
+.side-title { font-size: 13px; font-weight: 600; color: #fff; }
+.side-count { color: #64748b; font-size: 11px; }
+.ms-group { margin-bottom: 14px; }
+.ms-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: #64748b; padding: 4px 8px; }
+.row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; color: #cbd5e1; }
+.row:hover { background: #0f172a; }
+.row.selected { background: #1e1b3f; border: 1px solid #7c3aed; }
+.small-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.row-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-lock { color: #fbbf24; font-size: 10px; }
+
+/* node detail inline */
+.detail-card { position: absolute; left: 24px; bottom: 24px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px 14px; max-width: 340px; }
+.detail-title { font-weight: 600; color: #fff; margin-bottom: 6px; font-size: 13.5px; }
+.detail-meta { display: flex; gap: 6px; flex-wrap: wrap; font-size: 10.5px; margin-bottom: 8px; }
+.status { padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+.s-accepted { background: #10b98120; color: #10b981; }
+.pri-tag { padding: 2px 7px; border-radius: 4px; background: #1e293b; color: #cbd5e1; }
+.deps { font-size: 11px; color: #94a3b8; }
+.deps strong { color: #cbd5e1; }
+
+/* legend */
+.legend { position: absolute; top: 12px; right: 12px; background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; font-size: 10.5px; }
+.leg-row { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.leg-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+.zoom { position: absolute; bottom: 16px; right: 16px; display: flex; gap: 4px; background: #0f172a; border: 1px solid #1e293b; border-radius: 6px; padding: 2px; }
+.zbtn { padding: 3px 8px; color: #cbd5e1; font-size: 13px; cursor: pointer; border-radius: 4px; }
+.zbtn:hover { background: #1e293b; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div style="display:flex;align-items:center">
+    <span class="logo">megaProduct</span>
+    <span class="crumb">/</span>
+    <span class="title">megaProduct MVP</span>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center">
+    <div class="tabs"><div class="tab">Table</div><div class="tab">Board</div><div class="tab active">Graph</div></div>
+    <div class="avatar">DU</div>
+  </div>
+</header>
+<div class="subbar">
+  <div class="pill active">All 21</div>
+  <div class="pill locked">🔒 v0 Foundation Fix</div>
+  <div class="pill">v1 CRUD Completion</div>
+  <div class="pill">v2 Discovery &amp; Depth</div>
+  <div class="pill">Unassigned</div>
+  <div style="margin-left:auto;display:flex;gap:8px">
+    <div class="pill">Layout: force ▾</div>
+    <div class="pill">Group: milestone</div>
+    <div class="pill">+ New</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="canvas">
+    <svg class="edges">
+      <!-- v0 chain of locked reqs -->
+      <line x1="200" y1="320" x2="320" y2="420" />
+      <line x1="320" y1="420" x2="420" y2="300" />
+      <line x1="420" y1="300" x2="560" y2="220" />
+      <line x1="560" y1="220" x2="700" y2="330" />
+      <line x1="700" y1="330" x2="820" y2="200" />
+      <line x1="820" y1="200" x2="960" y2="310" />
+      <line x1="960" y1="310" x2="1060" y2="430" />
+      <!-- v1 cluster  -->
+      <line x1="200" y1="560" x2="320" y2="640" />
+      <line x1="320" y1="640" x2="460" y2="600" />
+      <line x1="460" y1="600" x2="560" y2="690" />
+    </svg>
+
+    <div class="node" style="left:180px;top:290px">
+      <div class="dot d-accepted locked-ring"></div>
+      <div class="label">Canonical status enum</div>
+    </div>
+    <div class="node" style="left:300px;top:390px">
+      <div class="dot d-accepted locked-ring"></div>
+      <div class="label">Prisma migration<br/>CHECK constraint</div>
+    </div>
+    <div class="node" style="left:400px;top:270px">
+      <div class="dot d-accepted locked-ring"></div>
+      <div class="label">Individual lock endpoint</div>
+    </div>
+    <div class="node" style="left:540px;top:190px">
+      <div class="dot d-accepted locked-ring"></div>
+      <div class="label">Milestone lock<br/>pre-gate + cascade</div>
+    </div>
+    <div class="node" style="left:680px;top:300px">
+      <div class="dot d-accepted locked-ring"></div>
+      <div class="label">Edit guard</div>
+    </div>
+    <div class="node" style="left:800px;top:170px">
+      <div class="dot d-accepted locked-ring"></div>
+      <div class="label">Status labels sync</div>
+    </div>
+    <div class="node" style="left:940px;top:280px">
+      <div class="dot d-accepted locked-ring"></div>
+      <div class="label">Dogfood seed</div>
+    </div>
+    <div class="node" style="left:1040px;top:400px">
+      <div class="dot d-rejected locked-ring"></div>
+      <div class="label">Project-level lock<br/>(rejected context)</div>
+    </div>
+
+    <!-- v1 ring -->
+    <div class="node" style="left:180px;top:530px"><div class="dot d-inreview"></div><div class="label">Project settings UI</div></div>
+    <div class="node" style="left:300px;top:610px"><div class="dot d-inreview"></div><div class="label">Edge CRUD</div></div>
+    <div class="node" style="left:440px;top:570px"><div class="dot d-inreview"></div><div class="label">Tag editor</div></div>
+    <div class="node" style="left:540px;top:660px"><div class="dot d-inreview"></div><div class="label">Milestone CRUD UI</div></div>
+    <div class="node" style="left:700px;top:610px"><div class="dot d-inreview"></div><div class="label">Requirement delete</div></div>
+
+    <!-- v2 -->
+    <div class="node" style="left:860px;top:560px"><div class="dot d-active"></div><div class="label">Version history</div></div>
+    <div class="node" style="left:960px;top:680px"><div class="dot d-active"></div><div class="label">Filters</div></div>
+    <div class="node" style="left:1080px;top:600px"><div class="dot d-inreview"></div><div class="label">Search</div></div>
+    <div class="node" style="left:1160px;top:490px"><div class="dot d-draft"></div><div class="label">Drag-to-connect</div></div>
+    <div class="node" style="left:1180px;top:720px"><div class="dot d-draft"></div><div class="label">Acceptance criteria</div></div>
+
+    <!-- Unassigned floaters -->
+    <div class="node" style="left:160px;top:750px"><div class="dot d-draft"></div><div class="label" style="opacity:.7">AI suggests requirements</div></div>
+    <div class="node" style="left:350px;top:770px"><div class="dot d-draft"></div><div class="label" style="opacity:.7">Real-time notifications</div></div>
+
+    <div class="legend">
+      <div class="leg-row"><span class="leg-dot" style="background:#10b981"></span>Accepted</div>
+      <div class="leg-row"><span class="leg-dot" style="background:#ef4444"></span>Rejected</div>
+      <div class="leg-row"><span class="leg-dot" style="background:#a78bfa"></span>In Review</div>
+      <div class="leg-row"><span class="leg-dot" style="background:#fbbf24"></span>Active</div>
+      <div class="leg-row"><span class="leg-dot" style="background:#64748b"></span>Draft</div>
+      <div class="leg-row" style="margin-top:6px;border-top:1px solid #1e293b;padding-top:6px"><span style="color:#fbbf24">🔒</span>Locked milestone</div>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-title">Milestone lock with pre-gate and cascade</div>
+      <div class="detail-meta"><span class="status s-accepted">Accepted</span><span class="pri-tag">Must</span><span class="pri-tag">🔒 v0</span></div>
+      <div class="deps">
+        <strong>Outgoing:</strong> Edit guard on locked requirements<br/>
+        <strong>Incoming:</strong> Individual requirement lock endpoint
+      </div>
+    </div>
+
+    <div class="zoom"><div class="zbtn">−</div><div class="zbtn">⌂</div><div class="zbtn">+</div></div>
+  </div>
+
+  <aside class="side">
+    <div class="side-head">
+      <span class="side-title">Requirements</span>
+      <span class="side-count">21</span>
+    </div>
+
+    <div class="ms-group">
+      <div class="ms-label" style="color:#22d3ee">v0 Foundation Fix &nbsp;🔒</div>
+      <div class="row"><span class="small-dot" style="background:#ef4444"></span><span class="row-title">Project-level lock (rejected context)</span><span class="row-lock">🔒</span></div>
+      <div class="row"><span class="small-dot" style="background:#10b981"></span><span class="row-title">Dogfood seed with 3 projects…</span><span class="row-lock">🔒</span></div>
+      <div class="row"><span class="small-dot" style="background:#10b981"></span><span class="row-title">Frontend status labels synced…</span><span class="row-lock">🔒</span></div>
+      <div class="row"><span class="small-dot" style="background:#10b981"></span><span class="row-title">Edit guard on locked reqs</span><span class="row-lock">🔒</span></div>
+      <div class="row selected"><span class="small-dot" style="background:#10b981"></span><span class="row-title">Milestone lock with pre-gate…</span><span class="row-lock">🔒</span></div>
+      <div class="row"><span class="small-dot" style="background:#10b981"></span><span class="row-title">Individual requirement lock endpoint</span><span class="row-lock">🔒</span></div>
+      <div class="row"><span class="small-dot" style="background:#10b981"></span><span class="row-title">Prisma migration with CHECK…</span><span class="row-lock">🔒</span></div>
+      <div class="row"><span class="small-dot" style="background:#10b981"></span><span class="row-title">Canonical status enum…</span><span class="row-lock">🔒</span></div>
+    </div>
+
+    <div class="ms-group">
+      <div class="ms-label" style="color:#a78bfa">v1 CRUD Completion</div>
+      <div class="row"><span class="small-dot" style="background:#a78bfa"></span><span class="row-title">Project edit/delete/settings UI</span></div>
+      <div class="row"><span class="small-dot" style="background:#a78bfa"></span><span class="row-title">Edge CRUD from graph and form</span></div>
+      <div class="row"><span class="small-dot" style="background:#a78bfa"></span><span class="row-title">Tag editor on requirement detail</span></div>
+      <div class="row"><span class="small-dot" style="background:#a78bfa"></span><span class="row-title">Milestone create/edit/delete UI</span></div>
+      <div class="row"><span class="small-dot" style="background:#a78bfa"></span><span class="row-title">Requirement delete button in UI</span></div>
+    </div>
+
+    <div class="ms-group">
+      <div class="ms-label" style="color:#f472b6">v2 Discovery &amp; Depth</div>
+      <div class="row"><span class="small-dot" style="background:#64748b"></span><span class="row-title">Drag-to-connect in graph view</span></div>
+      <div class="row"><span class="small-dot" style="background:#fbbf24"></span><span class="row-title">Version history timeline</span></div>
+      <div class="row"><span class="small-dot" style="background:#64748b"></span><span class="row-title">Acceptance criteria as entity</span></div>
+      <div class="row"><span class="small-dot" style="background:#fbbf24"></span><span class="row-title">Filter by status/priority/tags…</span></div>
+      <div class="row"><span class="small-dot" style="background:#a78bfa"></span><span class="row-title">Search requirements</span></div>
+    </div>
+
+    <div class="ms-group">
+      <div class="ms-label">Unassigned</div>
+      <div class="row"><span class="small-dot" style="background:#ef4444"></span><span class="row-title">Project-level lock (all at once)</span></div>
+      <div class="row"><span class="small-dot" style="background:#64748b"></span><span class="row-title">AI agent suggests new reqs</span></div>
+      <div class="row"><span class="small-dot" style="background:#64748b"></span><span class="row-title">Real-time notifications</span></div>
+    </div>
+  </aside>
+</div>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>megaProduct — Graph View</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #0F172A; font-family: Inter, -apple-system, system-ui, sans-serif; color: #E2E8F0; overflow: hidden; }
+#top-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 24px; background: #1E293B; border-bottom: 1px solid #334155; }
+#top-bar .logo { font-weight: 800; font-size: 16px; color: #8B5CF6; }
+#top-bar .info { font-size: 13px; color: #94A3B8; }
+.badges { display: flex; gap: 10px; }
+.badge { padding: 4px 12px; border-radius: 8px; font-size: 11px; font-weight: 600; }
+.badge-scope { background: #1E3A2F; color: #4ADE80; }
+.badge-drift { background: #422006; color: #FCD34D; }
+#cy { width: 100vw; height: calc(100vh - 46px); }
+#legend { position: fixed; top: 56px; right: 16px; background: rgba(30,41,59,0.9); border: 1px solid #334155; border-radius: 10px; padding: 14px; font-size: 11px; z-index: 10; }
+#legend h3 { font-size: 10px; font-weight: 700; color: #94A3B8; letter-spacing: 1.5px; margin-bottom: 8px; text-transform: uppercase; }
+.leg-item { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; color: #94A3B8; }
+.leg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.leg-line { width: 24px; height: 2px; flex-shrink: 0; border-radius: 1px; }
+#legend hr { border: none; border-top: 1px solid #334155; margin: 8px 0; }
+#error { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #F87171; font-size: 16px; display: none; text-align: center; }
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+  <span class="logo">megaProduct</span>
+  <span class="info">Graph view · 28 requirements</span>
+  <div class="badges">
+    <span class="badge badge-scope">🔒 Locked scope v1 · 18 in baseline</span>
+    <span class="badge badge-drift">⚠ +56% drift</span>
+  </div>
+</div>
+
+<div id="cy"></div>
+<div id="error">Loading graph...</div>
+
+<div id="legend">
+  <h3>Status</h3>
+  <div class="leg-item"><div class="leg-dot" style="background:#4ADE80"></div> Done</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#A78BFA"></div> In progress</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#64748B"></div> Draft</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#F87171"></div> Blocked</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#FCD34D"></div> Scope drift</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#C4B5FD"></div> AI-proposed</div>
+  <hr>
+  <h3>Connections</h3>
+  <div class="leg-item"><div class="leg-line" style="background:#818CF8"></div> Critical path</div>
+  <div class="leg-item"><div class="leg-line" style="background:#F87171"></div> Blocked by</div>
+  <div class="leg-item"><div class="leg-line" style="background:#64748B"></div> Depends on</div>
+  <hr>
+  <div style="color:#475569;font-size:10px;margin-top:4px;">Scroll = zoom · Drag = pan<br>Click node = highlight neighbors</div>
+</div>
+
+<script>
+document.getElementById('error').style.display = 'block';
+
+var script = document.createElement('script');
+script.src = 'https://unpkg.com/cytoscape/dist/cytoscape.min.js';
+script.onload = function() {
+  document.getElementById('error').textContent = 'Cytoscape loaded, building graph...';
+  buildGraph();
+};
+script.onerror = function() {
+  document.getElementById('error').textContent = 'Failed to load Cytoscape.js from CDN. Check internet connection.';
+  document.getElementById('error').style.display = 'block';
+};
+document.head.appendChild(script);
+
+function buildGraph() {
+  var SC = { done:'#4ADE80', progress:'#A78BFA', draft:'#64748B', blocked:'#F87171', drift:'#FCD34D', ai:'#C4B5FD' };
+  var EC = { critical:'#818CF8', blocked:'#F87171', depends:'#64748B', cluster:'#334155', relates:'#C4B5FD' };
+
+  var nodes = [
+    {data:{id:'AUTH-01',label:'GitHub OAuth',s:'done',w:8}},
+    {data:{id:'AUTH-02',label:'Email magic-link',s:'done',w:3}},
+    {data:{id:'AUTH-03',label:'Session management',s:'done',w:3}},
+    {data:{id:'AUTH-04',label:'Account settings',s:'progress',w:3}},
+    {data:{id:'AUTH-05',label:'Account deletion',s:'draft',w:2}},
+    {data:{id:'REQ-01',label:'Create requirement',s:'done',w:8}},
+    {data:{id:'REQ-02',label:'Import from document',s:'done',w:3}},
+    {data:{id:'REQ-03',label:'Inline edit',s:'done',w:5}},
+    {data:{id:'REQ-04',label:'Bulk operations',s:'draft',w:2}},
+    {data:{id:'MILE-01',label:'Create milestone',s:'done',w:4}},
+    {data:{id:'MILE-02',label:'Lock + hard cap',s:'done',w:10}},
+    {data:{id:'MILE-03',label:'Force trade-off',s:'progress',w:4}},
+    {data:{id:'VIEW-01',label:'List view',s:'done',w:5}},
+    {data:{id:'VIEW-02',label:'Graph view',s:'drift',w:4}},
+    {data:{id:'VIEW-03',label:'Kanban view',s:'drift',w:2}},
+    {data:{id:'HOOK-01',label:'Claude Code hooks',s:'progress',w:8}},
+    {data:{id:'HOOK-02',label:'Cursor rules',s:'draft',w:3}},
+    {data:{id:'HOOK-03',label:'Windsurf config',s:'drift',w:2}},
+    {data:{id:'EXP-01',label:'CLAUDE.md export',s:'done',w:5}},
+    {data:{id:'EXP-02',label:'Multi-format export',s:'progress',w:3}},
+    {data:{id:'MCP-01',label:'MCP OAuth connect',s:'blocked',w:5}},
+    {data:{id:'MCP-02',label:'Live sync',s:'draft',w:2}},
+    {data:{id:'GUEST-01',label:'Generate guest link',s:'done',w:4}},
+    {data:{id:'GUEST-02',label:'Branded portal',s:'drift',w:2}},
+    {data:{id:'AI-01',label:'Requirement templates',s:'ai',w:3}},
+    {data:{id:'AI-02',label:'Keyboard shortcuts',s:'ai',w:2}},
+    {data:{id:'AI-03',label:'Offline mode',s:'ai',w:2}},
+    {data:{id:'DRIFT-01',label:'Audit trail',s:'drift',w:4}},
+  ];
+
+  var edges = [
+    {data:{source:'REQ-01',target:'MILE-02',t:'critical'}},
+    {data:{source:'MILE-02',target:'HOOK-01',t:'critical'}},
+    {data:{source:'EXP-01',target:'HOOK-01',t:'critical'}},
+    {data:{source:'AUTH-01',target:'MCP-01',t:'blocked'}},
+    {data:{source:'MILE-01',target:'MILE-02',t:'depends'}},
+    {data:{source:'MILE-02',target:'MILE-03',t:'depends'}},
+    {data:{source:'REQ-03',target:'VIEW-02',t:'depends'}},
+    {data:{source:'VIEW-01',target:'GUEST-01',t:'depends'}},
+    {data:{source:'GUEST-01',target:'GUEST-02',t:'depends'}},
+    {data:{source:'MCP-01',target:'MCP-02',t:'depends'}},
+    {data:{source:'REQ-01',target:'REQ-02',t:'cluster'}},
+    {data:{source:'REQ-01',target:'REQ-03',t:'cluster'}},
+    {data:{source:'REQ-01',target:'REQ-04',t:'cluster'}},
+    {data:{source:'HOOK-01',target:'HOOK-02',t:'cluster'}},
+    {data:{source:'HOOK-01',target:'HOOK-03',t:'cluster'}},
+    {data:{source:'REQ-03',target:'DRIFT-01',t:'depends'}},
+    {data:{source:'AUTH-01',target:'AUTH-02',t:'cluster'}},
+    {data:{source:'AUTH-01',target:'AUTH-03',t:'cluster'}},
+    {data:{source:'AUTH-01',target:'AUTH-04',t:'cluster'}},
+    {data:{source:'AUTH-01',target:'AUTH-05',t:'cluster'}},
+    {data:{source:'EXP-01',target:'EXP-02',t:'cluster'}},
+    {data:{source:'AI-01',target:'REQ-01',t:'relates'}},
+    {data:{source:'AI-02',target:'VIEW-01',t:'relates'}},
+    {data:{source:'VIEW-01',target:'VIEW-02',t:'cluster'}},
+    {data:{source:'VIEW-01',target:'VIEW-03',t:'cluster'}},
+  ];
+
+  try {
+    var cy = cytoscape({
+      container: document.getElementById('cy'),
+      elements: nodes.concat(edges),
+      style: [
+        {
+          selector: 'node',
+          style: {
+            'label': 'data(label)',
+            'text-valign': 'bottom',
+            'text-halign': 'center',
+            'font-size': 11,
+            'font-family': 'Inter, system-ui, sans-serif',
+            'font-weight': 500,
+            'color': '#CBD5E1',
+            'text-margin-y': 8,
+            'text-outline-color': '#0F172A',
+            'text-outline-width': 2,
+            'text-max-width': '120px',
+            'text-wrap': 'wrap',
+            'background-color': '#64748B',
+            'border-width': 0,
+            'width': 30,
+            'height': 30
+          }
+        },
+        {selector:'node[w>=8]', style:{'width':56,'height':56,'font-size':12,'font-weight':600}},
+        {selector:'node[w>=5]node[w<8]', style:{'width':40,'height':40}},
+        {selector:'node[w>=3]node[w<5]', style:{'width':30,'height':30}},
+        {selector:'node[w<3]', style:{'width':22,'height':22,'font-size':9}},
+        {selector:'node[s="done"]', style:{'background-color':'#4ADE80'}},
+        {selector:'node[s="progress"]', style:{'background-color':'#A78BFA'}},
+        {selector:'node[s="draft"]', style:{'background-color':'#64748B'}},
+        {selector:'node[s="blocked"]', style:{'background-color':'#F87171','border-width':3,'border-color':'#FCA5A5','font-weight':700,'color':'#FCA5A5'}},
+        {selector:'node[s="drift"]', style:{'background-color':'#FCD34D','border-width':2,'border-color':'#FBBF24','border-style':'dashed'}},
+        {selector:'node[s="ai"]', style:{'background-color':'#C4B5FD','border-width':2,'border-color':'#A78BFA','border-style':'dashed'}},
+        {
+          selector: 'edge',
+          style: {
+            'curve-style': 'bezier',
+            'target-arrow-shape': 'triangle',
+            'target-arrow-color': '#64748B',
+            'line-color': '#64748B',
+            'width': 1.5,
+            'opacity': 0.5,
+            'arrow-scale': 0.7
+          }
+        },
+        {selector:'edge[t="critical"]', style:{'line-color':'#818CF8','target-arrow-color':'#818CF8','width':3,'opacity':1}},
+        {selector:'edge[t="blocked"]', style:{'line-color':'#F87171','target-arrow-color':'#F87171','width':2.5,'opacity':1,'line-style':'dashed'}},
+        {selector:'edge[t="depends"]', style:{'line-color':'#64748B','target-arrow-color':'#64748B','width':1.5,'opacity':0.6}},
+        {selector:'edge[t="cluster"]', style:{'line-color':'#334155','target-arrow-color':'#334155','width':1,'opacity':0.35,'target-arrow-shape':'none'}},
+        {selector:'edge[t="relates"]', style:{'line-color':'#C4B5FD','target-arrow-color':'#C4B5FD','width':1,'opacity':0.3,'line-style':'dotted','target-arrow-shape':'none'}},
+        {selector:'.dimmed', style:{'opacity':0.1}},
+        {selector:'.highlighted', style:{'opacity':1}},
+      ],
+      layout: {
+        name: 'cose',
+        animate: true,
+        animationDuration: 800,
+        nodeDimensionsIncludeLabels: true,
+        nodeRepulsion: function(node){ return 8000; },
+        idealEdgeLength: function(edge){ return edge.data('t')==='cluster' ? 80 : 180; },
+        gravity: 0.3,
+        numIter: 500,
+        randomize: true
+      },
+      minZoom: 0.3,
+      maxZoom: 3,
+      wheelSensitivity: 0.3,
+    });
+
+    document.getElementById('error').style.display = 'none';
+
+    cy.on('tap', 'node', function(e){
+      cy.elements().removeClass('highlighted dimmed');
+      var n = e.target;
+      var hood = n.neighborhood().add(n);
+      hood.addClass('highlighted');
+      cy.elements().not(hood).addClass('dimmed');
+    });
+    cy.on('tap', function(e){
+      if(e.target === cy){ cy.elements().removeClass('highlighted dimmed'); }
+    });
+
+  } catch(err) {
+    document.getElementById('error').textContent = 'Error: ' + err.message;
+    document.getElementById('error').style.display = 'block';
+  }
+}
+</script>
+</body>
+</html>

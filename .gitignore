@@ -6,3 +6,5 @@ dist/
 .DS_Store
 coverage/
 prisma/*.db
+.playwright-mcp/
+DESIGN_BRIEF_for_claude_design.md

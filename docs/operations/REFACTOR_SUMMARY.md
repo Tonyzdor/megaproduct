@@ -46,7 +46,7 @@ git log foundation-fix-complete..refactor-complete --oneline
 git diff foundation-fix-complete..refactor-complete --stat
 ```
 
-Open plan for spec traceability: `docs/superpowers/plans/2026-04-17-refactor-everything.md`.
+Open plan for spec traceability: `docs/plans/2026-04-17-refactor-everything.md`.
 
 ---
 

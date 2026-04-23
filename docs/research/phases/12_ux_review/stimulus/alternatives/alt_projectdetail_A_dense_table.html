@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Alt A — Dense table</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, system-ui, sans-serif; background: #020617; color: #e2e8f0; min-height: 100vh; font-size: 13px; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; border-bottom: 1px solid #1e293b; }
+.logo { color: #a78bfa; font-weight: 700; font-size: 16px; }
+.crumb { color: #64748b; margin: 0 8px; }
+.title { font-size: 15px; color: #fff; font-weight: 600; }
+.tabs { display: flex; gap: 4px; background: #1e293b; padding: 2px; border-radius: 6px; }
+.tab { padding: 4px 12px; border-radius: 4px; font-size: 12px; color: #94a3b8; cursor: pointer; }
+.tab.active { background: #0f172a; color: #fff; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: #7c3aed; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-weight: 600; }
+.bar { display: flex; gap: 8px; padding: 8px 24px; border-bottom: 1px solid #1e293b; font-size: 12px; align-items: center; }
+.pill { padding: 4px 10px; border-radius: 999px; background: #1e293b; color: #cbd5e1; }
+.pill.active { background: #7c3aed; color: #fff; }
+.pill.locked { background: #0f172a; border: 1px solid #334155; }
+
+.toolbar { display: flex; gap: 8px; padding: 8px 24px; border-bottom: 1px solid #1e293b; align-items: center; font-size: 12px; }
+.search { flex: 1; padding: 6px 10px; background: #0f172a; border: 1px solid #334155; border-radius: 6px; color: #cbd5e1; }
+.btn { padding: 6px 12px; background: #7c3aed; color: #fff; border-radius: 6px; font-weight: 600; cursor: pointer; }
+.btn.ghost { background: transparent; border: 1px solid #334155; color: #cbd5e1; }
+
+table { width: 100%; border-collapse: collapse; }
+thead { background: #0f172a; }
+th { text-align: left; padding: 10px 16px; font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #1e293b; }
+td { padding: 10px 16px; border-bottom: 1px solid #1e293b; font-size: 13px; color: #e2e8f0; }
+tr:hover { background: #0f172a; }
+.status { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+.s-accepted { background: #10b98120; color: #10b981; }
+.s-rejected { background: #ef444420; color: #ef4444; }
+.s-inreview { background: #8b5cf620; color: #a78bfa; }
+.s-active { background: #f59e0b20; color: #fbbf24; }
+.s-draft { background: #64748b20; color: #94a3b8; }
+.tag { display: inline-block; padding: 2px 6px; background: #1e293b; color: #94a3b8; border-radius: 3px; font-size: 10px; margin-right: 4px; }
+.dep-count { color: #64748b; font-size: 11px; }
+.lock { color: #fbbf24; }
+.ms-v0 { color: #22d3ee; } .ms-v1 { color: #a78bfa; } .ms-v2 { color: #f472b6; }
+.pri { font-weight: 600; font-size: 11px; }
+.p-must { color: #ef4444; } .p-should { color: #f59e0b; } .p-could { color: #22d3ee; } .p-wont { color: #64748b; }
+.caption { padding: 8px 24px; color: #64748b; font-size: 11px; border-bottom: 1px solid #1e293b; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div style="display:flex;align-items:center">
+    <span class="logo">megaProduct</span>
+    <span class="crumb">/</span>
+    <span class="title">megaProduct MVP</span>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center">
+    <div class="tabs"><div class="tab active">Table</div><div class="tab">Board</div><div class="tab">Graph</div></div>
+    <div class="avatar">DU</div>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="pill active">All <span style="opacity:.6;margin-left:4px">21</span></div>
+  <div class="pill locked">🔒 v0 Foundation Fix <span style="opacity:.6;margin-left:4px">8</span></div>
+  <div class="pill">v1 CRUD Completion <span style="opacity:.6;margin-left:4px">5</span></div>
+  <div class="pill">v2 Discovery &amp; Depth <span style="opacity:.6;margin-left:4px">5</span></div>
+  <div class="pill">Unassigned <span style="opacity:.6;margin-left:4px">3</span></div>
+</div>
+
+<div class="toolbar">
+  <input class="search" placeholder="Search title, description, tags…" />
+  <div class="pill">Status: any</div>
+  <div class="pill">Priority: any</div>
+  <div class="pill">Tags: any</div>
+  <div class="btn ghost">Group by milestone ▾</div>
+  <div class="btn">+ New requirement</div>
+</div>
+<div class="caption">21 requirements · 8 locked · 3 unassigned · sort: milestone, then priority</div>
+
+<table>
+<thead>
+<tr>
+  <th style="width:32px"></th>
+  <th>Title</th>
+  <th style="width:110px">Status</th>
+  <th style="width:90px">Priority</th>
+  <th style="width:180px">Milestone</th>
+  <th style="width:220px">Tags</th>
+  <th style="width:80px">Deps</th>
+  <th style="width:50px">Lock</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>●</td><td>Canonical status enum in shared package</td><td><span class="status s-accepted">Accepted</span></td><td class="pri p-must">Must</td><td class="ms-v0">v0 Foundation Fix</td><td><span class="tag">shared</span><span class="tag">types</span></td><td class="dep-count">↑1 ↓1</td><td class="lock">🔒</td></tr>
+<tr><td>●</td><td>Prisma migration with CHECK constraint</td><td><span class="status s-accepted">Accepted</span></td><td class="pri p-must">Must</td><td class="ms-v0">v0 Foundation Fix</td><td><span class="tag">db</span><span class="tag">migration</span></td><td class="dep-count">↑1 ↓2</td><td class="lock">🔒</td></tr>
+<tr><td>●</td><td>Individual requirement lock endpoint</td><td><span class="status s-accepted">Accepted</span></td><td class="pri p-must">Must</td><td class="ms-v0">v0 Foundation Fix</td><td><span class="tag">backend</span><span class="tag">api</span></td><td class="dep-count">↑1 ↓1</td><td class="lock">🔒</td></tr>
+<tr><td>●</td><td>Milestone lock with pre-gate and cascade</td><td><span class="status s-accepted">Accepted</span></td><td class="pri p-must">Must</td><td class="ms-v0">v0 Foundation Fix</td><td><span class="tag">backend</span><span class="tag">api</span></td><td class="dep-count">↑1 ↓1</td><td class="lock">🔒</td></tr>
+<tr><td>●</td><td>Edit guard on locked requirements</td><td><span class="status s-accepted">Accepted</span></td><td class="pri p-must">Must</td><td class="ms-v0">v0 Foundation Fix</td><td><span class="tag">frontend</span></td><td class="dep-count">↑1 ↓1</td><td class="lock">🔒</td></tr>
+<tr><td>●</td><td>Frontend status labels synced to shared</td><td><span class="status s-accepted">Accepted</span></td><td class="pri p-must">Must</td><td class="ms-v0">v0 Foundation Fix</td><td><span class="tag">frontend</span></td><td class="dep-count">↑0 ↓1</td><td class="lock">🔒</td></tr>
+<tr><td>●</td><td>Dogfood seed with 3 projects for integration tests</td><td><span class="status s-accepted">Accepted</span></td><td class="pri p-should">Should</td><td class="ms-v0">v0 Foundation Fix</td><td><span class="tag">testing</span><span class="tag">seed</span></td><td class="dep-count">↑0 ↓1</td><td class="lock">🔒</td></tr>
+<tr><td>●</td><td>Project-level lock (rejected context)</td><td><span class="status s-rejected">Rejected</span></td><td class="pri p-wont">Won't</td><td class="ms-v0">v0 Foundation Fix</td><td><span class="tag">decision</span></td><td class="dep-count">—</td><td class="lock">🔒</td></tr>
+
+<tr><td>●</td><td>Project edit/delete/settings UI</td><td><span class="status s-inreview">In Review</span></td><td class="pri p-must">Must</td><td class="ms-v1">v1 CRUD Completion</td><td><span class="tag">frontend</span><span class="tag">ux</span></td><td class="dep-count">—</td><td></td></tr>
+<tr><td>●</td><td>Edge CRUD from graph and form</td><td><span class="status s-inreview">In Review</span></td><td class="pri p-must">Must</td><td class="ms-v1">v1 CRUD Completion</td><td><span class="tag">frontend</span><span class="tag">graph</span></td><td class="dep-count">—</td><td></td></tr>
+<tr><td>●</td><td>Tag editor on requirement detail</td><td><span class="status s-inreview">In Review</span></td><td class="pri p-should">Should</td><td class="ms-v1">v1 CRUD Completion</td><td><span class="tag">frontend</span></td><td class="dep-count">—</td><td></td></tr>
+<tr><td>●</td><td>Milestone create/edit/delete UI</td><td><span class="status s-inreview">In Review</span></td><td class="pri p-must">Must</td><td class="ms-v1">v1 CRUD Completion</td><td><span class="tag">frontend</span></td><td class="dep-count">—</td><td></td></tr>
+<tr><td>●</td><td>Requirement delete button in UI</td><td><span class="status s-inreview">In Review</span></td><td class="pri p-should">Should</td><td class="ms-v1">v1 CRUD Completion</td><td><span class="tag">frontend</span></td><td class="dep-count">—</td><td></td></tr>
+
+<tr><td>●</td><td>Version history timeline with diff</td><td><span class="status s-active">Active</span></td><td class="pri p-should">Should</td><td class="ms-v2">v2 Discovery &amp; Depth</td><td><span class="tag">backend</span><span class="tag">ui</span></td><td class="dep-count">—</td><td></td></tr>
+<tr><td>●</td><td>Filter by status/priority/tags/milestone</td><td><span class="status s-active">Active</span></td><td class="pri p-must">Must</td><td class="ms-v2">v2 Discovery &amp; Depth</td><td><span class="tag">frontend</span></td><td class="dep-count">—</td><td></td></tr>
+<tr><td>●</td><td>Search requirements by title/description</td><td><span class="status s-inreview">In Review</span></td><td class="pri p-must">Must</td><td class="ms-v2">v2 Discovery &amp; Depth</td><td><span class="tag">frontend</span><span class="tag">search</span></td><td class="dep-count">—</td><td></td></tr>
+<tr><td>○</td><td>Drag-to-connect in graph view</td><td><span class="status s-draft">Draft</span></td><td class="pri p-could">Could</td><td class="ms-v2">v2 Discovery &amp; Depth</td><td><span class="tag">graph</span></td><td class="dep-count">—</td><td></td></tr>
+<tr><td>○</td><td>Acceptance criteria as first-class entity</td><td><span class="status s-draft">Draft</span></td><td class="pri p-should">Should</td><td class="ms-v2">v2 Discovery &amp; Depth</td><td><span class="tag">data-model</span></td><td class="dep-count">—</td><td></td></tr>
+
+<tr><td>●</td><td>Project-level lock (all milestones at once)</td><td><span class="status s-rejected">Rejected</span></td><td class="pri p-wont">Won't</td><td><span style="color:#64748b">Unassigned</span></td><td></td><td class="dep-count">—</td><td></td></tr>
+<tr><td>○</td><td>AI agent suggests new requirements from diffs</td><td><span class="status s-draft">Draft</span></td><td class="pri p-could">Could</td><td><span style="color:#64748b">Unassigned</span></td><td><span class="tag">ai</span><span class="tag">automation</span></td><td class="dep-count">—</td><td></td></tr>
+<tr><td>○</td><td>Real-time notifications on scope changes</td><td><span class="status s-draft">Draft</span></td><td class="pri p-could">Could</td><td><span style="color:#64748b">Unassigned</span></td><td><span class="tag">realtime</span></td><td class="dep-count">—</td><td></td></tr>
+</tbody>
+</table>
+</body>
+</html>

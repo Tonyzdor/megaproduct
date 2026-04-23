@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Alt B — Kanban by status</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, system-ui, sans-serif; background: #020617; color: #e2e8f0; min-height: 100vh; font-size: 13px; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; border-bottom: 1px solid #1e293b; }
+.logo { color: #a78bfa; font-weight: 700; font-size: 16px; }
+.crumb { color: #64748b; margin: 0 8px; }
+.title { font-size: 15px; color: #fff; font-weight: 600; }
+.tabs { display: flex; gap: 4px; background: #1e293b; padding: 2px; border-radius: 6px; }
+.tab { padding: 4px 12px; border-radius: 4px; font-size: 12px; color: #94a3b8; cursor: pointer; }
+.tab.active { background: #0f172a; color: #fff; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: #7c3aed; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-weight: 600; }
+
+.filter { display: flex; gap: 8px; padding: 8px 24px; border-bottom: 1px solid #1e293b; font-size: 12px; align-items: center; }
+.pill { padding: 4px 10px; border-radius: 999px; background: #1e293b; color: #cbd5e1; cursor: pointer; }
+.pill.active { background: #7c3aed; color: #fff; }
+.pill.locked { background: #0f172a; border: 1px solid #334155; }
+
+.board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 16px 24px; }
+.col { background: #0f172a; border-radius: 10px; padding: 12px; }
+.col-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 4px 6px; }
+.col-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.ct-draft { color: #94a3b8; } .ct-active { color: #fbbf24; } .ct-inreview { color: #a78bfa; } .ct-accepted { color: #10b981; } .ct-rejected { color: #ef4444; }
+.col-count { font-size: 11px; color: #64748b; background: #1e293b; padding: 2px 7px; border-radius: 10px; }
+
+.card { background: #1e293b; border-radius: 8px; padding: 10px; margin-bottom: 8px; cursor: pointer; border: 1px solid transparent; }
+.card:hover { border-color: #334155; }
+.card.locked { opacity: 0.72; }
+.card-title { font-size: 12.5px; color: #e2e8f0; line-height: 1.35; margin-bottom: 6px; font-weight: 500; }
+.card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: #64748b; }
+.card-tags { display: flex; gap: 3px; flex-wrap: wrap; margin: 6px 0; }
+.tag { padding: 1px 5px; background: #0f172a; color: #94a3b8; border-radius: 3px; font-size: 9.5px; }
+.pri { font-weight: 700; font-size: 10px; }
+.p-must { color: #ef4444; } .p-should { color: #f59e0b; } .p-could { color: #22d3ee; } .p-wont { color: #64748b; }
+.ms-tag { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 9.5px; background: rgba(34,211,238,0.15); color: #22d3ee; }
+.ms-v1 { background: rgba(167,139,250,0.15); color: #a78bfa; }
+.ms-v2 { background: rgba(244,114,182,0.15); color: #f472b6; }
+.ms-un { background: #1e293b; color: #64748b; }
+.lock { color: #fbbf24; font-size: 11px; }
+.dep { color: #64748b; font-size: 10px; }
+.card.add { border: 1px dashed #334155; background: transparent; color: #64748b; text-align: center; padding: 8px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div style="display:flex;align-items:center">
+    <span class="logo">megaProduct</span>
+    <span class="crumb">/</span>
+    <span class="title">megaProduct MVP</span>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center">
+    <div class="tabs"><div class="tab">Table</div><div class="tab active">Board</div><div class="tab">Graph</div></div>
+    <div class="avatar">DU</div>
+  </div>
+</header>
+
+<div class="filter">
+  <div class="pill active">All 21</div>
+  <div class="pill locked">🔒 v0 Foundation Fix</div>
+  <div class="pill">v1 CRUD Completion</div>
+  <div class="pill">v2 Discovery &amp; Depth</div>
+  <div class="pill">Unassigned</div>
+  <div style="margin-left:auto;display:flex;gap:8px">
+    <div class="pill">Group: status</div>
+    <div class="pill">+ New</div>
+  </div>
+</div>
+
+<div class="board">
+  <div class="col">
+    <div class="col-head"><span class="col-title ct-draft">Draft</span><span class="col-count">4</span></div>
+    <div class="card">
+      <div class="card-title">Drag-to-connect in graph view</div>
+      <div class="card-tags"><span class="ms-tag ms-v2">v2</span><span class="tag">graph</span></div>
+      <div class="card-meta"><span class="pri p-could">COULD</span><span class="dep">—</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Acceptance criteria as first-class entity</div>
+      <div class="card-tags"><span class="ms-tag ms-v2">v2</span><span class="tag">data-model</span></div>
+      <div class="card-meta"><span class="pri p-should">SHOULD</span><span class="dep">—</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">AI agent suggests new requirements from diffs</div>
+      <div class="card-tags"><span class="ms-tag ms-un">unassigned</span><span class="tag">ai</span></div>
+      <div class="card-meta"><span class="pri p-could">COULD</span><span class="dep">—</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Real-time notifications on scope changes</div>
+      <div class="card-tags"><span class="ms-tag ms-un">unassigned</span><span class="tag">realtime</span></div>
+      <div class="card-meta"><span class="pri p-could">COULD</span><span class="dep">—</span></div>
+    </div>
+    <div class="card add">+ Add requirement</div>
+  </div>
+
+  <div class="col">
+    <div class="col-head"><span class="col-title ct-active">Active</span><span class="col-count">2</span></div>
+    <div class="card">
+      <div class="card-title">Version history timeline with diff</div>
+      <div class="card-tags"><span class="ms-tag ms-v2">v2</span><span class="tag">backend</span><span class="tag">ui</span></div>
+      <div class="card-meta"><span class="pri p-should">SHOULD</span><span class="dep">—</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Filter by status/priority/tags/milestone</div>
+      <div class="card-tags"><span class="ms-tag ms-v2">v2</span><span class="tag">frontend</span></div>
+      <div class="card-meta"><span class="pri p-must">MUST</span><span class="dep">—</span></div>
+    </div>
+    <div class="card add">+ Add requirement</div>
+  </div>
+
+  <div class="col">
+    <div class="col-head"><span class="col-title ct-inreview">In Review</span><span class="col-count">6</span></div>
+    <div class="card">
+      <div class="card-title">Project edit/delete/settings UI</div>
+      <div class="card-tags"><span class="ms-tag ms-v1">v1</span><span class="tag">frontend</span></div>
+      <div class="card-meta"><span class="pri p-must">MUST</span><span class="dep">—</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Edge CRUD from graph and form</div>
+      <div class="card-tags"><span class="ms-tag ms-v1">v1</span><span class="tag">graph</span></div>
+      <div class="card-meta"><span class="pri p-must">MUST</span><span class="dep">—</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Tag editor on requirement detail</div>
+      <div class="card-tags"><span class="ms-tag ms-v1">v1</span><span class="tag">frontend</span></div>
+      <div class="card-meta"><span class="pri p-should">SHOULD</span><span class="dep">—</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Milestone create/edit/delete UI</div>
+      <div class="card-tags"><span class="ms-tag ms-v1">v1</span><span class="tag">frontend</span></div>
+      <div class="card-meta"><span class="pri p-must">MUST</span><span class="dep">—</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Requirement delete button in UI</div>
+      <div class="card-tags"><span class="ms-tag ms-v1">v1</span><span class="tag">frontend</span></div>
+      <div class="card-meta"><span class="pri p-should">SHOULD</span><span class="dep">—</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Search requirements by title/description</div>
+      <div class="card-tags"><span class="ms-tag ms-v2">v2</span><span class="tag">search</span></div>
+      <div class="card-meta"><span class="pri p-must">MUST</span><span class="dep">—</span></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="col-head"><span class="col-title ct-accepted">Accepted</span><span class="col-count">7 <span style="opacity:.7">🔒</span></span></div>
+    <div class="card locked">
+      <div class="card-title">Canonical status enum in shared package</div>
+      <div class="card-tags"><span class="ms-tag">v0</span><span class="tag">shared</span></div>
+      <div class="card-meta"><span class="pri p-must">MUST</span><span class="lock">🔒</span></div>
+    </div>
+    <div class="card locked">
+      <div class="card-title">Prisma migration with CHECK constraint</div>
+      <div class="card-tags"><span class="ms-tag">v0</span><span class="tag">db</span></div>
+      <div class="card-meta"><span class="pri p-must">MUST</span><span class="lock">🔒</span></div>
+    </div>
+    <div class="card locked">
+      <div class="card-title">Individual requirement lock endpoint</div>
+      <div class="card-tags"><span class="ms-tag">v0</span><span class="tag">api</span></div>
+      <div class="card-meta"><span class="pri p-must">MUST</span><span class="lock">🔒</span></div>
+    </div>
+    <div class="card locked">
+      <div class="card-title">Milestone lock with pre-gate and cascade</div>
+      <div class="card-tags"><span class="ms-tag">v0</span><span class="tag">api</span></div>
+      <div class="card-meta"><span class="pri p-must">MUST</span><span class="lock">🔒</span></div>
+    </div>
+    <div class="card locked">
+      <div class="card-title">Edit guard on locked requirements</div>
+      <div class="card-tags"><span class="ms-tag">v0</span><span class="tag">frontend</span></div>
+      <div class="card-meta"><span class="pri p-must">MUST</span><span class="lock">🔒</span></div>
+    </div>
+    <div class="card locked">
+      <div class="card-title">Frontend status labels synced to shared</div>
+      <div class="card-tags"><span class="ms-tag">v0</span><span class="tag">frontend</span></div>
+      <div class="card-meta"><span class="pri p-must">MUST</span><span class="lock">🔒</span></div>
+    </div>
+    <div class="card locked">
+      <div class="card-title">Dogfood seed with 3 projects for integration tests</div>
+      <div class="card-tags"><span class="ms-tag">v0</span><span class="tag">testing</span></div>
+      <div class="card-meta"><span class="pri p-should">SHOULD</span><span class="lock">🔒</span></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="col-head"><span class="col-title ct-rejected">Rejected</span><span class="col-count">2</span></div>
+    <div class="card locked">
+      <div class="card-title">Project-level lock (rejected context)</div>
+      <div class="card-tags"><span class="ms-tag">v0</span><span class="tag">decision</span></div>
+      <div class="card-meta"><span class="pri p-wont">WON'T</span><span class="lock">🔒</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Project-level lock (all milestones at once)</div>
+      <div class="card-tags"><span class="ms-tag ms-un">unassigned</span></div>
+      <div class="card-meta"><span class="pri p-wont">WON'T</span><span class="dep">—</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

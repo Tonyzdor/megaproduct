@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>megaProduct — MVP Mockups</title>
+<style>
+:root {
+  --primary: #5B21B6;
+  --primary-light: #EDE9FE;
+  --primary-dark: #4C1D95;
+  --success: #059669;
+  --warning: #F59E0B;
+  --danger: #DC2626;
+  --n-900: #0F172A;
+  --n-700: #334155;
+  --n-500: #64748B;
+  --n-300: #CBD5E1;
+  --n-100: #F1F5F9;
+  --n-50: #F8FAFC;
+  --bg: #FFFFFF;
+  --card: #FFFFFF;
+  --border: #E2E8F0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, 'Inter', system-ui, sans-serif;
+  background: var(--n-100);
+  color: var(--n-900);
+  min-height: 100vh;
+}
+/* Nav tabs */
+.screen-nav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--n-900); color: white;
+  padding: 16px 24px; display: flex; gap: 8px; overflow-x: auto;
+  box-shadow: 0 2px 10px rgba(0,0,0,.1);
+}
+.screen-nav button {
+  background: transparent; border: 1px solid rgba(255,255,255,.2); color: white;
+  padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; white-space: nowrap;
+  transition: all .2s;
+}
+.screen-nav button.active, .screen-nav button:hover {
+  background: var(--primary); border-color: var(--primary);
+}
+.screen { display: none; padding: 48px 24px; max-width: 1280px; margin: 0 auto; }
+.screen.active { display: block; }
+.screen h2.label { color: var(--n-500); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 12px; }
+
+/* Landing */
+.landing-hero {
+  text-align: center; padding: 80px 24px;
+  background: linear-gradient(180deg, var(--primary-light) 0%, white 100%);
+  border-radius: 12px; border: 1px solid var(--border);
+}
+.landing-hero h1 { font-size: 48px; font-weight: 800; color: var(--primary-dark); margin-bottom: 16px; }
+.landing-hero p { font-size: 18px; color: var(--n-700); max-width: 700px; margin: 0 auto 32px; line-height: 1.6; }
+.persona-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.persona-buttons button {
+  background: white; border: 2px solid var(--primary); color: var(--primary);
+  padding: 14px 28px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 15px;
+}
+.persona-buttons button.primary { background: var(--primary); color: white; }
+.social-proof {
+  background: var(--n-50); padding: 24px; border-radius: 8px; margin-top: 32px;
+  text-align: center; font-size: 14px; color: var(--n-700); border: 1px solid var(--border);
+}
+.value-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; }
+.value-card { background: white; padding: 24px; border-radius: 8px; border: 1px solid var(--border); }
+.value-card .icon { font-size: 32px; margin-bottom: 12px; }
+.value-card h3 { font-size: 18px; margin-bottom: 8px; color: var(--n-900); }
+.value-card p { font-size: 14px; color: var(--n-700); line-height: 1.5; }
+.demo-cta { text-align: center; margin-top: 48px; }
+.demo-cta button {
+  background: var(--n-900); color: white; padding: 16px 40px; border: none;
+  border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+
+/* App top bar */
+.app-bar {
+  background: white; border-bottom: 1px solid var(--border); padding: 12px 24px;
+  display: flex; align-items: center; justify-content: space-between; border-radius: 8px 8px 0 0;
+}
+.app-bar .proj-title { font-size: 16px; font-weight: 700; color: var(--n-900); }
+.app-bar .view-toggle {
+  display: inline-flex; background: var(--n-100); border-radius: 6px; padding: 2px;
+}
+.view-toggle button {
+  border: none; background: transparent; padding: 6px 16px; border-radius: 4px;
+  cursor: pointer; font-size: 13px; color: var(--n-700);
+}
+.view-toggle button.active { background: white; color: var(--n-900); box-shadow: 0 1px 3px rgba(0,0,0,.1); font-weight: 600; }
+.milestone-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 24px; background: var(--n-50); border-bottom: 1px solid var(--border);
+}
+.milestone-title { font-weight: 600; font-size: 15px; }
+.cap-badge {
+  background: var(--primary-light); color: var(--primary-dark); padding: 6px 12px;
+  border-radius: 12px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+}
+.cap-badge .small { font-size: 11px; font-weight: 400; color: var(--n-700); margin-left: 4px; }
+
+/* List view */
+.app-body { background: white; border-radius: 0 0 8px 8px; border: 1px solid var(--border); border-top: none; display: grid; grid-template-columns: 2fr 1fr; min-height: 500px; }
+.req-list { padding: 16px; }
+.req-item {
+  padding: 14px 16px; border-radius: 6px; margin-bottom: 8px; border: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px; transition: all .1s;
+}
+.req-item:hover { border-color: var(--primary); background: var(--n-50); }
+.req-item.locked { background: #f0fdf4; border-color: #bbf7d0; }
+.req-id { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--n-500); }
+.req-title { font-size: 14px; color: var(--n-900); font-weight: 500; flex: 1; }
+.req-status-badge { font-size: 11px; padding: 3px 8px; border-radius: 10px; font-weight: 600; }
+.status-accepted { background: #dcfce7; color: #166534; }
+.status-draft { background: #dbeafe; color: #1e40af; }
+.status-pending { background: #fef3c7; color: #92400e; }
+.req-history { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--n-500); }
+.req-detail-sidebar {
+  background: var(--n-50); padding: 20px; border-left: 1px solid var(--border);
+}
+.req-detail-sidebar h3 { font-size: 14px; margin-bottom: 10px; color: var(--n-700); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; font-size: 12px; }
+.req-detail-sidebar .req-selected { background: white; padding: 16px; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 16px; }
+.req-detail-sidebar p { font-size: 13px; color: var(--n-700); line-height: 1.5; }
+.inline-hint {
+  background: #fef3c7; border: 1px solid #fbbf24; color: #78350f;
+  padding: 10px 16px; border-radius: 6px; margin: 16px; font-size: 13px;
+}
+
+/* Graph view */
+.graph-canvas {
+  background: var(--n-50); border-radius: 0 0 8px 8px; border: 1px solid var(--border); border-top: none;
+  min-height: 600px; position: relative; padding: 24px;
+  background-image: radial-gradient(circle, var(--n-300) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.graph-node {
+  position: absolute; background: white; border: 2px solid var(--primary); border-radius: 8px;
+  padding: 10px 16px; box-shadow: 0 2px 8px rgba(91, 33, 182, .15); min-width: 160px;
+}
+.graph-node.locked { background: #f0fdf4; border-color: var(--success); }
+.graph-node .node-id { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--n-500); }
+.graph-node .node-title { font-size: 13px; font-weight: 600; color: var(--n-900); margin-top: 4px; }
+.graph-node .node-dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; position: absolute; top: 8px; right: 8px; }
+.graph-edge { position: absolute; height: 2px; background: var(--primary); opacity: .5; transform-origin: left; }
+.graph-edge.dashed { background: transparent; border-top: 2px dashed var(--n-500); }
+.graph-controls {
+  position: absolute; bottom: 16px; right: 16px; display: flex; gap: 8px;
+  background: white; padding: 8px; border-radius: 6px; border: 1px solid var(--border);
+}
+.graph-controls button {
+  border: 1px solid var(--border); background: white; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px;
+}
+.graph-filter {
+  position: absolute; top: 16px; left: 16px; background: white; padding: 12px;
+  border-radius: 6px; border: 1px solid var(--border); font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.05);
+}
+.graph-filter label { display: block; margin-bottom: 4px; cursor: pointer; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(15, 23, 42, .6); display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px); z-index: 200;
+}
+.modal {
+  background: white; border-radius: 12px; padding: 32px; max-width: 540px; width: 90%;
+  box-shadow: 0 20px 60px rgba(0,0,0,.3);
+}
+.modal h2 { font-size: 22px; color: var(--n-900); margin-bottom: 8px; }
+.modal .sub { color: var(--n-700); font-size: 14px; margin-bottom: 24px; line-height: 1.5; }
+.modal-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+.modal-option {
+  padding: 16px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+  display: flex; align-items: center; gap: 12px;
+}
+.modal-option:hover { background: var(--n-50); border-color: var(--primary); }
+.modal-option input[type=radio] { width: 18px; height: 18px; accent-color: var(--primary); }
+.modal-option .opt-id { font-family: monospace; font-size: 11px; color: var(--n-500); }
+.modal-option .opt-title { font-size: 14px; font-weight: 500; color: var(--n-900); flex: 1; }
+.modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
+.modal-actions button { padding: 10px 20px; border-radius: 6px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn-secondary { background: var(--n-100); color: var(--n-700); }
+.btn-primary { background: var(--primary); color: white; }
+.learning-note { color: var(--n-500); font-size: 12px; margin-top: 8px; font-style: italic; }
+
+/* Hook-gen screen */
+.hook-success { text-align: center; padding: 48px 24px; background: linear-gradient(180deg, #f0fdf4 0%, white 100%); border-radius: 12px; border: 1px solid #bbf7d0; }
+.hook-success .checkmark { font-size: 64px; color: var(--success); margin-bottom: 12px; }
+.hook-success h2 { font-size: 28px; margin-bottom: 8px; }
+.hook-success p { color: var(--n-700); font-size: 16px; }
+.integration-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+.integration-card {
+  background: white; padding: 24px; border: 1px solid var(--border); border-radius: 8px; text-align: center;
+}
+.integration-card .logo { font-size: 28px; font-weight: 800; margin-bottom: 12px; color: var(--primary); font-family: monospace; }
+.integration-card p { font-size: 13px; color: var(--n-700); margin: 12px 0; }
+.integration-card button {
+  background: var(--primary); color: white; border: none; padding: 8px 20px;
+  border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+}
+.beta-notice {
+  background: #fef3c7; border-left: 4px solid var(--warning); padding: 16px 20px;
+  border-radius: 6px; margin-top: 32px; font-size: 13px; color: #78350f;
+}
+.beta-notice strong { color: #92400e; }
+.teach-note {
+  background: var(--primary-light); padding: 16px 20px; border-radius: 6px;
+  margin-top: 16px; font-size: 13px; color: var(--primary-dark); line-height: 1.5;
+}
+.teach-note code { background: white; padding: 2px 6px; border-radius: 3px; font-size: 12px; }
+
+/* Footer */
+.footer-note {
+  text-align: center; color: var(--n-500); font-size: 12px; padding: 32px; margin-top: 48px;
+  border-top: 1px solid var(--border);
+}
+</style>
+</head>
+<body>
+
+<nav class="screen-nav">
+  <button class="active" onclick="showScreen('landing', this)">1. Landing</button>
+  <button onclick="showScreen('list', this)">2. List View</button>
+  <button onclick="showScreen('graph', this)">3. Graph View</button>
+  <button onclick="showScreen('modal', this)">4. Force Trade-off Modal</button>
+  <button onclick="showScreen('hooks', this)">5. Hook-gen Setup</button>
+</nav>
+
+<!-- Screen 1: Landing -->
+<section id="landing" class="screen active">
+  <h2 class="label">Screen 1 · Landing page</h2>
+  <div class="landing-hero">
+    <h1>Lock the scope. Your AI honors it.</h1>
+    <p>Auto-generate hooks for Claude Code + Cursor. Block out-of-scope AI changes before they hit your commits. Scope enforcement at commit time, not just prompts.</p>
+    <div class="persona-buttons">
+      <button class="primary">Solo indie</button>
+      <button>Freelancer with clients</button>
+      <button>Team lead (coming soon)</button>
+    </div>
+  </div>
+  <div class="social-proof">
+    Built for <strong>89K r/vibecoding subscribers</strong>. Based on 42 verbatim complaints about scope drift. · "Hooks enforce via code, not prompts."
+  </div>
+  <div class="value-grid">
+    <div class="value-card">
+      <div class="icon">🔒</div>
+      <h3>Lock + Enforce</h3>
+      <p>Hard-cap (default 3) per milestone. Auto-generated hooks block unauthorised AI edits at commit time.</p>
+    </div>
+    <div class="value-card">
+      <div class="icon">🔄</div>
+      <h3>Context Preservation</h3>
+      <p>MCP integration keeps Claude Code + Cursor synced. Multi-export to CLAUDE.md / .cursorrules / AGENTS.md.</p>
+    </div>
+    <div class="value-card">
+      <div class="icon">👁</div>
+      <h3>Scope Transparency</h3>
+      <p>Guest Link for non-technical stakeholders. Mobile-friendly read-only view, one click to share.</p>
+    </div>
+  </div>
+  <div class="demo-cta">
+    <button>Try demo (no signup) →</button>
+  </div>
+  <p style="text-align:center; margin-top:16px; color: var(--n-500); font-size:14px;">Free forever. Pro from $15/mo.</p>
+</section>
+
+<!-- Screen 2: List View -->
+<section id="list" class="screen">
+  <h2 class="label">Screen 2 · Project home — list view (default)</h2>
+  <div class="app-bar">
+    <div class="proj-title">📁 Demo: Todo App</div>
+    <div class="view-toggle">
+      <button class="active">List</button>
+      <button>Graph</button>
+    </div>
+  </div>
+  <div class="milestone-header">
+    <div class="milestone-title">v1 MVP</div>
+    <div class="cap-badge">🔒 3 of 3 max <span class="small">(can change)</span></div>
+  </div>
+  <div class="app-body">
+    <div class="req-list">
+      <div class="req-item locked">
+        <span class="req-id">REQ-001</span>
+        <span class="req-title">User can add a todo</span>
+        <span class="req-status-badge status-accepted">🟢 accepted</span>
+        <span class="req-history">↻ 2</span>
+      </div>
+      <div class="req-item locked">
+        <span class="req-id">REQ-002</span>
+        <span class="req-title">User can mark todo complete</span>
+        <span class="req-status-badge status-accepted">🟢 accepted</span>
+        <span class="req-history">↻ 1</span>
+      </div>
+      <div class="req-item locked">
+        <span class="req-id">REQ-003</span>
+        <span class="req-title">User can delete todo</span>
+        <span class="req-status-badge status-accepted">🟢 accepted</span>
+        <span class="req-history">↻ 3</span>
+      </div>
+      <div style="padding:16px 0 8px; color: var(--n-500); font-size:12px; text-transform: uppercase; letter-spacing: .05em;">Backlog</div>
+      <div class="req-item">
+        <span class="req-id">REQ-004</span>
+        <span class="req-title">User can archive todo</span>
+        <span class="req-status-badge status-draft">🔵 draft</span>
+        <span class="req-history">↻ 1</span>
+      </div>
+      <div class="req-item">
+        <span class="req-id">REQ-005</span>
+        <span class="req-title">User can edit todo text</span>
+        <span class="req-status-badge status-draft">🔵 draft</span>
+        <span class="req-history">↻ 1</span>
+      </div>
+    </div>
+    <div class="req-detail-sidebar">
+      <h3>Selected Requirement</h3>
+      <div class="req-selected">
+        <div style="font-family: monospace; font-size:11px; color: var(--n-500);">REQ-001</div>
+        <div style="font-weight:600; margin:4px 0;">User can add a todo</div>
+        <span class="req-status-badge status-accepted">🟢 accepted</span>
+      </div>
+      <h3>Acceptance Criteria</h3>
+      <p>• Given empty input, form validates before add<br>• Given valid text, todo appears в list &lt;100ms<br>• Todo persists через refresh</p>
+      <h3 style="margin-top:16px;">Dependencies</h3>
+      <p>depends-on: REQ-002, REQ-003 (list CRUD)</p>
+      <h3 style="margin-top:16px;">History</h3>
+      <p style="font-family: monospace; font-size: 11px;">v2 · 2026-04-15 · You<br>v1 · 2026-04-14 · AI suggested</p>
+    </div>
+  </div>
+  <div class="inline-hint">💡 Your project is simple — list view is optimal. Toggle to graph когда project grows past 20 requirements.</div>
+</section>
+
+<!-- Screen 3: Graph View -->
+<section id="graph" class="screen">
+  <h2 class="label">Screen 3 · Project home — graph view (toggle)</h2>
+  <div class="app-bar">
+    <div class="proj-title">📁 Demo: Todo App</div>
+    <div class="view-toggle">
+      <button>List</button>
+      <button class="active">Graph</button>
+    </div>
+  </div>
+  <div class="milestone-header">
+    <div class="milestone-title">v1 MVP</div>
+    <div class="cap-badge">🔒 3 of 3 max <span class="small">(can change)</span></div>
+  </div>
+  <div class="graph-canvas">
+    <div class="graph-filter">
+      <strong style="display:block; margin-bottom:6px;">Edges</strong>
+      <label><input type="checkbox" checked> parent-of</label>
+      <label><input type="checkbox" checked> depends-on</label>
+      <label><input type="checkbox"> relates-to</label>
+    </div>
+    <!-- Nodes -->
+    <div class="graph-node locked" style="left: 180px; top: 80px;">
+      <div class="node-dot"></div>
+      <div class="node-id">REQ-001</div>
+      <div class="node-title">Add todo</div>
+    </div>
+    <div class="graph-node locked" style="left: 420px; top: 80px;">
+      <div class="node-dot"></div>
+      <div class="node-id">REQ-002</div>
+      <div class="node-title">Mark complete</div>
+    </div>
+    <div class="graph-node locked" style="left: 660px; top: 80px;">
+      <div class="node-dot"></div>
+      <div class="node-id">REQ-003</div>
+      <div class="node-title">Delete todo</div>
+    </div>
+    <div class="graph-node" style="left: 300px; top: 260px;">
+      <div class="node-id">REQ-004</div>
+      <div class="node-title">Archive todo</div>
+    </div>
+    <div class="graph-node" style="left: 540px; top: 260px;">
+      <div class="node-id">REQ-005</div>
+      <div class="node-title">Edit todo text</div>
+    </div>
+    <!-- Edges (simulated with divs) -->
+    <div class="graph-edge" style="left: 340px; top: 112px; width: 80px;"></div>
+    <div class="graph-edge" style="left: 580px; top: 112px; width: 80px;"></div>
+    <div class="graph-edge dashed" style="left: 360px; top: 180px; width: 40px; transform: rotate(35deg);"></div>
+    <div class="graph-edge dashed" style="left: 600px; top: 180px; width: 40px; transform: rotate(-35deg);"></div>
+    <div class="graph-controls">
+      <button>+</button><button>−</button><button>Reset</button>
+    </div>
+  </div>
+  <div style="padding: 12px 16px; background: white; border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; font-size:12px; color: var(--n-700);">
+    5 nodes · 4 edges · 50% non-tree connections · Force-directed layout (Cytoscape.js)
+  </div>
+</section>
+
+<!-- Screen 4: Force Trade-off Modal -->
+<section id="modal" class="screen" style="position: relative; min-height: 600px;">
+  <h2 class="label">Screen 4 · Force trade-off modal (hard cap reached)</h2>
+  <p style="color: var(--n-500); font-size: 13px; margin-bottom: 24px;">Scenario: project has 3/3 locked, user tries to add "User can filter todos"</p>
+  <div class="modal-overlay" style="position:absolute;">
+    <div class="modal">
+      <h2>3 of 3 max — remove one to add "User can filter todos"</h2>
+      <p class="sub">Your milestone has 3 requirements locked. To add another, choose which to move to backlog.</p>
+      <div class="modal-options">
+        <label class="modal-option">
+          <input type="radio" name="trade-off">
+          <span class="opt-id">REQ-001</span>
+          <span class="opt-title">User can add a todo</span>
+        </label>
+        <label class="modal-option">
+          <input type="radio" name="trade-off">
+          <span class="opt-id">REQ-002</span>
+          <span class="opt-title">User can mark todo complete</span>
+        </label>
+        <label class="modal-option">
+          <input type="radio" name="trade-off" checked>
+          <span class="opt-id">REQ-003</span>
+          <span class="opt-title">User can delete todo</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary">Cancel</button>
+        <button class="btn-primary">Confirm move + add new</button>
+      </div>
+      <p class="learning-note">You can edit the cap in project settings.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Screen 5: Hook-gen Setup -->
+<section id="hooks" class="screen">
+  <h2 class="label">Screen 5 · Enforcement activated (post-lock)</h2>
+  <div class="hook-success">
+    <div class="checkmark">✅</div>
+    <h2>Enforcement activated</h2>
+    <p>Your 3 requirements are now locked. Generate hooks for your AI tools below.</p>
+  </div>
+  <div class="integration-cards">
+    <div class="integration-card">
+      <div class="logo">CC</div>
+      <div><strong>Claude Code</strong></div>
+      <p>Live sync via MCP + auto-generated PreToolUse hook</p>
+      <button>Connect via MCP →</button>
+    </div>
+    <div class="integration-card">
+      <div class="logo">⚡</div>
+      <div><strong>Cursor</strong></div>
+      <p>AGENTS.md + .cursor/rules/ + git pre-commit hook</p>
+      <button>Download config →</button>
+    </div>
+    <div class="integration-card">
+      <div class="logo">🌊</div>
+      <div><strong>Windsurf</strong></div>
+      <p>AGENTS.md + Cascade Hook config</p>
+      <button>Download config →</button>
+    </div>
+  </div>
+  <div class="beta-notice">
+    <strong>🧪 Beta:</strong> Hook auto-generation is in beta. If any generation fails, your CLAUDE.md / .cursorrules / AGENTS.md files are always available for manual setup from the Export menu.
+  </div>
+  <div class="teach-note">
+    💡 Your AI will now block commits that modify scope outside these 3 reqs. Use <code>#scope-override: reason</code> в commit message to bypass с justification (logged in audit trail).
+  </div>
+</section>
+
+<div class="footer-note">
+  megaProduct MVP mockups · Visual fallback from Pencil.dev (pencil app not running) · Derived from design_brief.md.<br>
+  Open in browser. Click tabs above to navigate 5 key screens. Screens 6-9 (MCP setup, Guest Link, client portal, pricing) described in design_brief.md.
+</div>
+
+<script>
+function showScreen(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.screen-nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+</script>
+
+</body>
+</html>
