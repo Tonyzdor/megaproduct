@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { lockMilestone, unlockMilestone } from '../lib/api';
+import { isFlagEnabled } from '../lib/feature-flags';
 import type { Milestone } from '../lib/types';
+import { Button } from './Button';
+import { Drawer } from './Drawer';
 import { ErrorBanner } from './ErrorBanner';
 import { KebabMenu } from './KebabMenu';
+import { MilestoneCreateForm } from './MilestoneCreateForm';
 
 interface MilestoneHeaderProps {
   milestones: Milestone[];
@@ -30,6 +34,26 @@ export function MilestoneHeader({
 }: MilestoneHeaderProps) {
   const qc = useQueryClient();
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const createEnabled = isFlagEnabled('ff_milestone_create_ui');
+
+  const createDrawer = createEnabled ? (
+    <Drawer
+      open={createOpen}
+      onClose={() => setCreateOpen(false)}
+      title="New milestone"
+      width="sm"
+    >
+      <MilestoneCreateForm
+        projectId={projectId}
+        onSuccess={(id) => {
+          setCreateOpen(false);
+          onSelectMilestone(id);
+        }}
+        onCancel={() => setCreateOpen(false)}
+      />
+    </Drawer>
+  ) : null;
 
   const lockMutation = useMutation({
     mutationFn: ({ id, action }: { id: string; action: 'lock' | 'unlock' }) =>
@@ -61,9 +85,17 @@ export function MilestoneHeader({
 
   if (milestones.length === 0) {
     return (
-      <div className="flex items-center border-b border-slate-800 bg-slate-900/50 px-4 py-2">
-        <span className="text-sm text-slate-500">No milestones yet</span>
-      </div>
+      <>
+        <div className="flex items-center justify-center gap-3 border-b border-slate-800 bg-slate-900/50 px-4 py-2">
+          <span className="text-sm text-slate-500">No milestones yet</span>
+          {createEnabled && (
+            <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+              + Add milestone
+            </Button>
+          )}
+        </div>
+        {createDrawer}
+      </>
     );
   }
 
@@ -122,7 +154,17 @@ export function MilestoneHeader({
             />
           </div>
         ))}
+        {createEnabled && (
+          <button
+            onClick={() => setCreateOpen(true)}
+            aria-label="Add milestone"
+            className="shrink-0 rounded-md px-2 py-1 text-sm text-slate-400 hover:bg-slate-800 hover:text-white"
+          >
+            + Add
+          </button>
+        )}
       </div>
+      {createDrawer}
     </div>
   );
 }

@@ -1,11 +1,31 @@
+import type { Milestone } from './types';
+
 export async function apiFetch<T>(path: string, opts?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', ...opts?.headers },
     ...opts,
   });
-  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  if (!res.ok) {
+    let body: { error?: string; message?: string } | null = null;
+    try {
+      body = await res.json();
+    } catch {
+      body = null;
+    }
+    throw new Error(body?.message ?? body?.error ?? `API error: ${res.status}`);
+  }
   return res.json() as Promise<T>;
+}
+
+export async function createMilestone(
+  projectId: string,
+  body: { name: string; description?: string; hardCap?: number; targetDate?: string },
+): Promise<Milestone> {
+  return apiFetch<Milestone>(`/projects/${projectId}/milestones`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
 }
 
 async function parseLockResponse(res: Response): Promise<unknown> {
