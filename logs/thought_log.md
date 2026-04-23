@@ -369,3 +369,18 @@ Next touchpoint (по новой директиве user'а "ночью"): Phase
 - **R-19 decision rule (per risk_register)**: Day 3 evening tests green → НЕ escalated. Продолжаем Sprint A.
 - **Aria R-20 status**: T3 + T8 shipped до Day 3 evening — 60-day window 2026-06-17 на треке. Следующий gate: Sprint A exit re-interview Day 15-21 (Q28/Q29/Q30 проверяют реальную воспроизводимость в personas).
 - **Что изменил вне spec'a**: apiFetch теперь parses error body и throws Error(message), а не `Error(API error: 500)` — это делает mutation.onError useful для UI без wrapping. Старые lockRequirement/unlockRequirement/lockMilestone/unlockMilestone используют parseLockResponse (throws raw body) — оставил как есть, чтобы не ломать существующий код MilestoneHeader обработки. Consistent: новый createMilestone через apiFetch (short form), createEdge через parseLockResponse (нужен body.error для cycle/lock error matching). Можно унифицировать в Sprint B refactor.
+
+## 2026-04-23 — Sprint A Day 3 re-interview (compressed, exit-gate GREEN/AMBER)
+
+- **Trigger**: user выбрал вариант Б — "полный план в один подход". sprint_a_reinterview_plan.md v2 формально намечен на Day 15-21 (2026-05-06 to 2026-05-11 calendar), но user сжал это в текущую сессию для досрочного сигнала по Sprint B scoping.
+- **Execution**: 5 параллельных subagents (general-purpose) в одном message; каждому — персонажная карточка + Phase 12.3 baseline transcript + walkthrough + stimulus _notes.md delta. Все 5 вернулись успешно, 0 anti-hallucination flags, 0 contradictions с baseline. Wall-clock ~8 мин.
+- **Stimulus re-capture skipped**: plan Day 14 step предусматривал Playwright re-capture post-A.9+T3+T8. Прагматичный выбор: LLM reasons over textual deltas (не пиксели), потому _notes.md с подробным описанием drawer fields + feature flags + "NOT yet shipped" list достаточно. Документировал в _notes.md §"Honest framing for subagents".
+- **Aria Q30 rigor**: P16 брифу дал самый плотный prompt — явно three-valued answer constraint ([a] held / [a] strengthened / [b] regressed) + "what would flip" requirement. Результат — [a] HELD CONDITIONAL с nuance: условие мигрировало floor → ceiling. Это самый полезный возможный сигнал — не фикс, не провал, а честное смещение goalpost'а.
+- **Удивило**: avg NPS +1.6 (5.8 → 7.4). Это крупнейший single-ship move за всю историю проекта — больше, чем Phase 12.3 → 12.4 synthesis writes (+0.2) и больше, чем pre-Sprint A polish prep planning (+0 сам planning не сдвигает). T3+T8 UI закрыли 2 convergent blocker'а из Phase 12.7 — и personas почувствовали it.
+- **PM segment cross-reach sanity**: P13 Finn (PM / Linear-heavy) — Q16 moved "ближе к [a]" (from [b]), Q17 6 → 8. Это был скептический канарей для T3/T8 reach beyond ex-eng founder. Сигнал: PM-сегмент двигается, но для full [a] flip нужно Linear push (T10 in iteration_plan) + AC field + assignees. Всё это — Block B Sprint B.
+- **R-20 insight**: floor-ceiling migration — знак зрелости product-market-fit loop. Aria не «удовлетворена и всё», она «удовлетворена сейчас, но condition для continued [a] сдвинулся на следующий ship». Это — не регресс, это escalation of expectation. Sprint B MCP + Activity feed теперь критичен для удержания Aria anchor до 2026-06-17.
+- **Чего НЕ сделали в этой сессии**:
+  - ADR-011 draft (R-20 migration supplement to ADR-010 §E) — следующий шаг.
+  - Manual browser dogfood A.1-A.5 check — остаётся Day 4-10 polish.
+  - Sprint B ticket planning с user — материал в synthesis §Blocks A-D готов, ждём user touchpoint.
+- **Next touchpoint**: user просмотрит commit + synthesis + выберет Sprint B scope из Block B table (T11 MCP vs T12 Activity feed приоритет — оба unlock Aria ceiling, но разная сложность/reach).

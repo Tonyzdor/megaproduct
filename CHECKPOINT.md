@@ -5,18 +5,35 @@
 
 ---
 
-## Статус 2026-04-23 — Sprint A Day 1-3 SHIPPED (T3+T8+A.9 non-negotiable window closed)
+## Статус 2026-04-23 — Sprint A Day 3 re-interview SHIPPED (exit gate GREEN/AMBER, план v2 compressed)
 
-- **Last completed**: Sprint A Day 1-3 non-negotiable deliverables per ADR-010 §E — все три таска зелёные, teggeno, tsc clean.
-  - **A.9** (commit `304d6d7`): status enum 7→6 ('active'→'in_progress'), migration, shared tests, fixtures. Tag: n/a (chore).
-  - **T3** (commit `8c1eb90`, tag `sprint-a-day1-t3-ui`): MilestoneCreateForm + api.createMilestone + MilestoneHeader empty-state/chip-row button + Drawer. Flag `ff_milestone_create_ui` default ON.
-  - **T8** (commit `c3edb57`, tag `sprint-a-day3-t8-ui-phase1`): EdgeCreateForm (direction toggle, type-ahead picker, 6 edge types) + ReqDependencies integration + api.createEdge. Flag `ff_edge_create_ui` default ON. GraphView drag→Sprint B.
-- **Test baseline**: 134/134 green (38 shared + 54 api + 42 web). Up from 116.
-- **Next**: Sprint A Days 4-10 — A.3/A.4/A.5 polish (color legend, "8 of 7" label, orphan cluster, status semantics copy). Monday ritual per risk_register R-19/R-20/R-21.
-- **Active risks**: R-19 (T3/T8 UX acceptance still unverified via real dogfood) MEDIUM; R-20 Aria regression still HIGH — 60d anchor 2026-06-17 (55 days remaining).
-- **Still uncommitted**: CHECKPOINT.md (this update). Everything else clean.
-- **Feature flags infra**: minimal `apps/web/src/lib/feature-flags.ts` shipped (env-var read with DEFAULTS fallback). Option C from RFC, not full middleware — sufficient for Sprint A.
-- **Not yet done for Day 1-3 spec closure**: manual browser dogfood пока не выполнен — advisor suggested its real-UX validation belongs in Day 4 smoke before polish begins; тесты покрывают core paths.
+- **Last completed**: Sprint A Day 3 early re-interview per user "вариант Б — полный план в один подход" — 5 personas (P01 Alex, P09 Raj, P13 Finn, P16 Aria, P19 Rafael) × 30 вопросов каждому, параллельный dispatch, 0 anti-hallucination flags.
+- **Exit gate verdict**: **GREEN with 1 AMBER** (aggregate friction count — A.1-A.5 полировка ещё не отгружена, остаётся открытой):
+  - Criterion 1 Sean Ellis: **PASS** (Q16 [a] Very: 0 → 1 P16 held; sentiment shift 5/5 положительный).
+  - Criterion 2 friction delta: **AMBER** (blockers 3 → 0; но A.1 legend / A.2 cap copy / A.3 orphan tray / A.4 status explainer / A.5 desync остаются — Day 4-10 polish обязателен).
+  - Criterion 3 T3 <30s: **PASS** (5/5, avg ~19s).
+  - Criterion 4 T8 <45s: **PASS** (5/5, avg ~29s).
+  - Criterion 5 no NEW high-severity: **PASS** (0 новых блокеров).
+  - Criterion 6 Aria Q30 anchor: **HELD CONDITIONAL** — условие мигрировало пол (T3+T8 met) → потолок (MCP + Activity feed ещё не отгружены).
+- **Avg NPS move**: 5.8 → 7.4 (+1.6) — крупнейшая подвижка за один ship в истории проекта.
+- **R-20 migration** (важно для ADR-011 draft): P16 Aria [a] Very signal held, но условие перемещено с "T3+T8 ship" на "MCP + Activity feed ship". R-20 shifts from Sprint A blocker to Sprint B critical; 60-day anchor window 2026-06-17 остаётся тем же.
+- **Artifacts**:
+  - `docs/research/phases/12_ux_review/interviews_sprint_a/persona_P01.md` + `P09.md` + `P13.md` + `P16.md` + `P19.md` — 5 транскриптов (24-37 KB).
+  - `docs/research/phases/12_ux_review/synthesis/sprint_a_reinterview.md` — exit-gate synthesis: verdict table + Sean Ellis/NPS tally + T3/T8 completion + friction delta + Aria Q30 deep-dive + Sprint B roadmap (Blocks A/B/C/D, 10 ticket candidates).
+  - `docs/research/phases/12_ux_review/stimulus/_notes.md` — updated with A.9+T3+T8 deltas для subagent grounding (stimulus re-capture skipped: LLM reasons over text, not pixels).
+- **Sprint B candidates, ranked by cross-persona unlock** (из synthesis §Persona-informed roadmap):
+  - T11 MCP/CLI (5/5 reach, unblocks Raj/Aria [a] Very condition #2)
+  - T12 Activity-feed-as-enforcement (3/5, unblocks Aria R-20 ceiling)
+  - T8 Phase 2 drag-to-create edges in GraphView (3/5, originally deferred)
+  - Assignee field + AC field (3/5 PM segment: Finn/Rafael)
+  - AI-draft + Linear push (2/5, bridges enterprise-adjacent)
+- **Test baseline**: 134/134 green (unchanged since Day 3). Sprint A Day 1-3 commits: `304d6d7` A.9 + `8c1eb90` T3 + `c3edb57` T8.
+- **Next action**: (1) commit re-interview artifacts + this CHECKPOINT update + thought_log entry; (2) draft ADR-011 supplement to ADR-010 §E documenting R-20 migration floor→ceiling; (3) Sprint B scoping discussion с user по Block B table (T11/T12 приоритеты); (4) параллельно Day 4-10 A.1-A.5 polish остаётся non-negotiable.
+- **Active risks**:
+  - R-19 (T3/T8 UX acceptance) — **DOWNGRADED to LOW**: 5/5 persona-level walkthrough clean; real dogfood в braser всё ещё не прокатан, но synthetic signal сильный.
+  - R-20 (Aria regression) — **STILL HIGH но shifted context**: floor met, ceiling new; 60-day window 2026-06-17 (55 days remaining); для сохранения [a] Very нужны MCP + Activity feed до этой даты.
+  - R-21 (Segment disprove) — unchanged; ждёт Sprint C real recruits.
+- **Still uncommitted**: `stimulus/_notes.md` (modified), `interviews_sprint_a/` (5 new), `synthesis/sprint_a_reinterview.md` (new), CHECKPOINT.md (this update).
 
 ### Что сделано
 
