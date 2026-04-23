@@ -1,4 +1,4 @@
-import type { Milestone } from './types';
+import type { EdgeType, Milestone } from './types';
 
 export async function apiFetch<T>(path: string, opts?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -71,5 +71,23 @@ export async function unlockMilestone(projectId: string, milestoneId: string) {
     `/api/projects/${projectId}/milestones/${milestoneId}/unlock`,
     { method: 'POST', credentials: 'include' },
   );
+  return parseLockResponse(res);
+}
+
+export async function createEdge(
+  projectId: string,
+  body: {
+    fromReqId: string;
+    toReqId: string;
+    type: EdgeType;
+    description?: string;
+  },
+) {
+  const res = await fetch(`/api/projects/${projectId}/edges`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
   return parseLockResponse(res);
 }

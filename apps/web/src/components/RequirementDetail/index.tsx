@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
-import type { RequirementFull, Milestone } from '../../lib/types';
+import type {
+  RequirementFull,
+  Milestone,
+  RequirementListItem,
+} from '../../lib/types';
 import { ReqHeader } from './ReqHeader';
 import { ReqBody } from './ReqBody';
 import { ReqMeta } from './ReqMeta';
@@ -23,10 +27,18 @@ export type { RequirementFull } from '../../lib/types';
 interface Props {
   requirement: RequirementFull;
   projectId: string;
+  requirements?: RequirementListItem[];
   onClose: () => void;
+  onSelect?: (id: string) => void;
 }
 
-export function RequirementDetail({ requirement, projectId, onClose }: Props) {
+export function RequirementDetail({
+  requirement,
+  projectId,
+  requirements = [],
+  onClose,
+  onSelect,
+}: Props) {
   const patch = useReqPatch({ projectId, requirementId: requirement.id });
   const del = useReqDelete({ projectId, requirementId: requirement.id });
   const lock = useReqLock({ projectId, requirementId: requirement.id });
@@ -60,7 +72,12 @@ export function RequirementDetail({ requirement, projectId, onClose }: Props) {
         milestones={milestones ?? []}
         onSave={(p) => patch.mutate({ patch: p })}
       />
-      <ReqDependencies requirement={requirement} />
+      <ReqDependencies
+        requirement={requirement}
+        projectId={projectId}
+        requirements={requirements}
+        onSelect={onSelect}
+      />
       <ReqLockPanel
         requirement={requirement}
         onLock={async () => { await lock.mutateAsync(); }}

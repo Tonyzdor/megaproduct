@@ -181,7 +181,9 @@ export function ProjectDetail() {
               <RequirementDetail
                 requirement={selectedRequirement}
                 projectId={id}
+                requirements={requirements ?? []}
                 onClose={() => setSelectedReqId(null)}
+                onSelect={setSelectedReqId}
               />
             ) : (
               <EmptyDetail />
@@ -205,7 +207,9 @@ export function ProjectDetail() {
                 <RequirementDetail
                   requirement={selectedRequirement}
                   projectId={id}
+                  requirements={requirements ?? []}
                   onClose={() => setSelectedReqId(null)}
+                  onSelect={setSelectedReqId}
                 />
               ) : (
                 <EmptyDetail />
