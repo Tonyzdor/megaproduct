@@ -384,3 +384,18 @@ Next touchpoint (по новой директиве user'а "ночью"): Phase
   - Manual browser dogfood A.1-A.5 check — остаётся Day 4-10 polish.
   - Sprint B ticket planning с user — материал в synthesis §Blocks A-D готов, ждём user touchpoint.
 - **Next touchpoint**: user просмотрит commit + synthesis + выберет Sprint B scope из Block B table (T11 MCP vs T12 Activity feed приоритет — оба unlock Aria ceiling, но разная сложность/reach).
+
+## 2026-04-26 — Dogfood seed expanded to 318 reqs ("мощь продукта внутри продукта")
+
+- **Trigger**: user "разложить 3 проекта по ~100 требований каждый, megaProduct MVP обязательно — хочу видеть всю мощь продукта для описания продукта внутри продукта".
+- **Refactor first**: старый `apps/api/test/fixtures.ts` был 299-строчным монолитом с inline createReq клозурой. Если бы я просто дописал ~270 reqs в существующий стиль — файл вырос бы до ~1500 строк и стал нечитаем. Вместо этого: сплит в `fixtures/{helpers,dogfood,todo,ecommerce}.ts` + `*.data.ts` для крупных данных. `fixtures.ts` теперь thin re-export — все import paths сохранены, seed.ts и seed.test.ts не тронуты.
+- **Datum design — dogfood — самое интересное**: я сделал v0..v8 как отражение реальной roadmap. v0 Foundation Fix остался locked + 7 accepted (preserves invariant). v3 Sprint A Polish теперь содержит a9Enum/t3Mst/t8Edge как accepted+locked с реальными commit hashes (304d6d7/8c1eb90/c3edb57) — это превращает seed в hist-record. v4 Platform = T11 MCP + CLI + WS-live + offline (то, что user будет приоритезировать в Sprint B). v5 Team / v6 PM Bridge / v7 Beta-GTM — взяты из synthesis_blocks A-D. v8 Long-horizon — multiplayer / mobile / SOC2 / white-label. Backlog 5 + 2 rejected с подробной rationale.
+- **Datum design — todo & ecommerce**: spread по широкому набору ICP-сценариев (todo: Reminders/Sync/Collab/Integrations; ecommerce: Payments/Tax/CRO/Subscriptions/A11y) → demo data достаточно богата, чтобы рендер graph-view выглядел осмысленным с типизованными рёбрами + кластерами по доменам.
+- **Edge density намеренно высокая**: 191 ребро на 318 reqs ≈ 0.6 edges/req. В дефолтных фикстурах было 6/26 ≈ 0.23. Графический view на новой data будет показывать реальные dependency chains (v0 lock chain, v4 platform chain, payment routing in ecommerce).
+- **Удивило**: насколько естественно dogfood превратился в "product describes itself". v3 содержит requirements о shipping requirements о shipping ("a9Enum: enum cleanup; status='accepted' lockedAt=shippedAt") — это immediately-recursive. Если завтра спросить product "что готово?", он покажет в своём Graph View ровно то, что я только что написал — это первый раз, когда self-reference замкнулся cleanly.
+- **Что НЕ сделал в этой сессии**:
+  - Не запустил `prisma migrate reset` (db уже была чистой; idempotent `deleteMany` в seed.ts покрывает).
+  - Не делал manual проверку graph-view в браузере с новыми данными (предполагаю, user сам проверит).
+  - Не обновил packages/shared если бы понадобилось — все эти reqs вписались в существующий enum (status / priority / EdgeType) без расширений.
+- **Quality gates**: 54/54 api тестов passed; tsc clean; seed printed "Requirements: 318"; v0 invariant preserved (7 accepted, locked).
+- **Next touchpoint**: вернуться к ADR-011 R-20 supplement + Sprint B scoping discussion с user; новые seed-данные сделают эти discussions более конкретными (Sprint B ticket'ы видны в v4-v6 dogfood reqs).

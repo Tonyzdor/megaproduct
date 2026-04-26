@@ -5,7 +5,24 @@
 
 ---
 
-## Статус 2026-04-23 — Sprint A Day 3 re-interview SHIPPED (exit gate GREEN/AMBER, план v2 compressed)
+## Статус 2026-04-26 — Dogfood seed expanded to 318 reqs across 3 projects
+
+- **Last completed**: per user request "3 проекта… под 100 требований в каждом… megaProduct MVP обязательно — мощь продукта внутри продукта" — fixtures.ts split into modular layout, 3 seed projects expanded to ~100 reqs each.
+- **Volumes shipped** (verified via `pnpm db:seed` end-to-end):
+  - megaProduct MVP (dogfood): **113 reqs · 9 milestones · 60 edges · 113 version snapshots** — v0 Foundation Fix locked with 7 accepted preserved; v3 Sprint A Polish includes shipped commits (a9Enum/t3Mst/t8Edge accepted+locked); v4-v8 cover Platform/Team/PM-Bridge/Beta-GTM/Long-horizon roadmap.
+  - Todo App MVP: **102 reqs · 8 milestones · 60 edges** — Core CRUD / Organization / Reminders / Sync / Collaboration / Integrations / UX / Pro tier; mid-flight (no locks).
+  - E-commerce Checkout: **103 reqs · 9 milestones · 71 edges** — Core Flow / Payments / Shipping / Tax / Confirmation / CRO / Subscriptions / Admin / Performance+A11y; greenfield (all draft).
+  - **Total: 318 requirements · 26 milestones · 191 edges · 6 rejected with rationale**.
+- **Architecture change**: `apps/api/test/fixtures.ts` (was 299-line monolith) → thin re-export of `fixtures/{dogfood,todo,ecommerce}.ts` + per-project `*.data.ts` modules + shared `helpers.ts`. Existing import path unchanged (`./fixtures.js`).
+- **Quality gates**:
+  - `pnpm -F @megaproduct/api lint` → 0 errors (tsc --noEmit clean).
+  - `pnpm -F @megaproduct/api test` → **54/54 passed** (was 134 across all packages prior; api-only suite has 54).
+  - `pnpm db:seed` → idempotent run, "Requirements: 318" printed.
+  - seed.test.ts invariants preserved: ≥20 dogfood reqs, v0 locked + 7 accepted, only canonical statuses, ≥1 rejected.
+- **Why this matters**: dogfood now demonstrates the full power of the requirement graph — 113 of our own reqs, with 60 typed edges, 9 milestones, version snapshots, locks, rejects-with-rationale, and roadmap (v0..v8) → product describes itself comprehensively inside itself.
+- **Next action**: commit; then resume Sprint A re-interview agenda (ADR-011 R-20 supplement; Sprint B scoping).
+
+### Earlier this week — Sprint A Day 3 re-interview SHIPPED (exit gate GREEN/AMBER, план v2 compressed)
 
 - **Last completed**: Sprint A Day 3 early re-interview per user "вариант Б — полный план в один подход" — 5 personas (P01 Alex, P09 Raj, P13 Finn, P16 Aria, P19 Rafael) × 30 вопросов каждому, параллельный dispatch, 0 anti-hallucination flags.
 - **Exit gate verdict**: **GREEN with 1 AMBER** (aggregate friction count — A.1-A.5 полировка ещё не отгружена, остаётся открытой):
