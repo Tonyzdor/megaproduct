@@ -57,19 +57,20 @@ megaProduct/
 
 ## Skills (`.claude/skills/`)
 
-### Process / execution (новые, 2026-04)
+### Process / execution (active)
 - **`context-hydrate`** — старт сессии: CHECKPOINT + 3 ADR + thought_log → 1-экран summary
 - **`project-health-check`** — "где мы": git/tests/thought_log snapshot
 - **`product-intake`** — триаж новой идеи: brainstorm → spec → plan
 - **`dev-workflow`** — TDD loop для имплементации specs (pnpm/vitest/tsc)
 - **`sprint-execution`** — active sprint watcher (iteration_plan + risk_register + kill-switches)
+- **`pre-commit-verify`** — gate перед `git commit`, lint + scoped tests + UI-verify reminder
 - **`docs-maintenance`** — CHECKPOINT/thought_log/ADR format enforcement
-
-### Discovery phases (существующие)
-- `context-cleanup` (Phase 1) · `hypothesis-generation` (Phase 3) · `persona-generator` + `synthetic-interview` (Phase 4) · `triz-synthesis` + `creative-toolkit` (Phase 6) · `premortem` (Phase 6.5) · `scope-selection` (Phase 7) · `data-model-design` (Phase 8) · `creative-net` (Phase 9) · `prd-compiler` (Phase 10)
 
 ### Misc
 - `decision-logging` — ADR helper
+
+### Archived (`.claude/skills-archive/`)
+Discovery skills для закрытых фаз 1, 3, 4, 6, 6.5, 8, 9: `context-cleanup`, `hypothesis-generation`, `persona-generator`, `synthetic-interview`, `triz-synthesis`, `creative-toolkit`, `premortem`, `data-model-design`, `creative-net`. Восстановить в loader: `git mv .claude/skills-archive/<name> .claude/skills/<name>` при новой discovery-итерации.
 
 ## Agents (`.claude/agents/`)
 
@@ -97,10 +98,25 @@ megaProduct/
 
 1. **Утро**: skill `sprint-execution` → daily standup (что вчера / что сегодня / риски)
 2. **Имплементация**: skill `dev-workflow` → TDD loop на активный spec
-3. **Code review**: agent `api-reviewer` или `web-reviewer` перед merge
-4. **После дня**: update CHECKPOINT + thought_log entry
+3. **Перед commit**: skill `pre-commit-verify` → lint + scoped tests + UI-verify reminder
+4. **Code review**: agent `api-reviewer` или `web-reviewer` перед merge
+5. **После дня**: update CHECKPOINT + thought_log entry
 
 Sprint specs живут в `docs/research/phases/12_ux_review/sprint_a_specs/` (исторически, поскольку они — outcome Phase 12.7). Новые independent specs → `docs/specs/`.
+
+## Sprint Day Cadence
+
+| Триггер | Действие | Skill / Tool |
+|---|---|---|
+| Старт сессии | Hydrate state | `context-hydrate` |
+| Утро Sprint Day | Standup (вчера / сегодня / риски) | `sprint-execution` |
+| Перед Edit/Write на task | Прочитать spec | n/a |
+| Имплементация | TDD loop | `dev-workflow` |
+| Перед commit | lint + scoped tests + UI verify | `pre-commit-verify` |
+| Перед merge | Code review | `api-reviewer` / `web-reviewer` |
+| Конец дня | CHECKPOINT + thought_log | `docs-maintenance` |
+
+**Hard rule (UI tasks T3/T8/T11/T12)**: claim "task done" возможен только после Playwright verification на dogfood-данных — screenshot или ссылка на trace в commit message. См. ADR-010 §E / R-19.
 
 ## Гейты (обязательные остановки)
 
@@ -111,6 +127,7 @@ Sprint specs живут в `docs/research/phases/12_ux_review/sprint_a_specs/` (
 | Phase 9 → 10 | Self-critique PRD | orchestrator проверяет: нет фич сверх scope, есть non-goals + success metrics + migration story |
 | Sprint A Day 3 | T3 + T8 + A.9 ship | non-negotiable per ADR-010 §E; else trigger R-19 escalation |
 | Sprint A exit | Aria regression в dogfood | → ADR-012 draft, escalate |
+| Sprint Day claim done | UI verification recorded? | else → re-run `dev-workflow` + `pre-commit-verify` |
 
 ## 11 фаз discovery (обзор)
 
